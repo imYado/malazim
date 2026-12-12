@@ -336,3 +336,15 @@ html[lang=ar] .modal,html[lang=ar] .modal *{font-family:'Readex Pro',Tahoma,sans
 .flinks button{color:rgba(255,255,255,.85);font-size:13px;padding:2px 0}
 .flinks button:hover{color:#fff;text-decoration:underline}
 @media (max-width:640px){.hero{padding-top:44px;padding-bottom:56px}.sec.intro{padding:56px 0}}
+
+/* ---- home: what we offer ---- */
+.offer{gap:36px}
+.offer-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}
+.offer-grid li{display:flex;flex-direction:column;gap:8px}
+.offer-grid .h3{font-size:19px}
+.offer-grid p{font-size:15px;line-height:1.5}
+.offer-i{width:72px;height:72px;border-radius:20px;background:#EEF3F9;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.offer-i svg{width:42px;height:42px;fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.offer-i .o-acc{stroke:var(--coral)}
+.offer-i path.o-acc[d^="M21"]{fill:var(--coral)}
+@media (max-width:900px){.offer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px}}

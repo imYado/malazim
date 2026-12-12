@@ -560,6 +560,16 @@ export default class App extends Core {
       </div>
     </section>
 
+    <section className="sec intro offer">
+      <h2 className="h2">What you get.</h2>
+      <ul className="offer-grid">
+        <li><span className="offer-i" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="24" rx="4" /><path d="M21 17l8 5-8 5z" className="o-acc" /><path d="M16 40h16" /></svg></span><h3 className="h3">Video lessons</h3><p className="muted">They pause so you solve in your book.</p></li>
+        <li><span className="offer-i" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 12c-4-3-10-4-16-3v27c6-1 12 0 16 3 4-3 10-4 16-3V9c-6-1-12 0-16 3z" /><path d="M24 12v27" /><path d="M30 9v12l3-2 3 2V9" className="o-acc" /></svg></span><h3 className="h3">Printed Study Guide</h3><p className="muted">Pick it up or get it delivered.</p></li>
+        <li><span className="offer-i" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="10" y="6" width="28" height="36" rx="4" /><path d="M16 16h16M16 23h10" /><path d="M17 32l4 4 9-9" className="o-acc" /></svg></span><h3 className="h3">Marked by your teacher</h3><p className="muted">Homework and exams, with feedback.</p></li>
+        <li><span className="offer-i" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="26" r="15" /><path d="M24 26v-8" className="o-acc" /><path d="M24 26l6 4M20 6h8M24 6v5" /></svg></span><h3 className="h3">Timed exams</h3><p className="muted">Online, and in person if you like.</p></li>
+      </ul>
+    </section>
+
     <section className="sec band intro">
       <h2 className="h2">Start with your year.</h2>
       <div className="g4 yrs">
