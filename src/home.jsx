@@ -33,13 +33,13 @@ export function TeacherPhoto({ name, size, radius = '50%', style, bg }) {
   const box = Object.assign({ width: size || '100%', height: size || '100%', borderRadius: radius, flexShrink: 0, overflow: 'hidden', display: 'block' }, style);
   if (broken && !size && !bg) {
     return (
-      <span role="img" aria-label={name} style={Object.assign({}, box, { background: 'linear-gradient(170deg,#2E8FE6,#0268BD)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', color: '#fff' })}>
+      <span role="img" aria-label={name} style={Object.assign({}, box, { background: '#23508A', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', color: '#fff' })}>
         <svg viewBox="0 0 100 100" style={{ width: '78%', marginTop: 'auto' }} aria-hidden="true"><circle cx="50" cy="36" r="20" fill="rgba(255,255,255,.55)" /><path d="M10 100c0-24 18-40 40-40s40 16 40 40z" fill="rgba(255,255,255,.55)" /></svg>
       </span>
     );
   }
   if (broken) {
-    return <span aria-label={name} role="img" style={Object.assign({}, box, { background: bg || '#0268BD', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Archivo, Arial, sans-serif', fontWeight: 800, fontSize: size ? Math.round(parseInt(size, 10) * 0.36) : 'clamp(36px, 6vw, 64px)' })}>{ini}</span>;
+    return <span aria-label={name} role="img" style={Object.assign({}, box, { background: bg || '#23508A', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Archivo, Arial, sans-serif', fontWeight: 800, fontSize: size ? Math.round(parseInt(size, 10) * 0.36) : 'clamp(36px, 6vw, 64px)' })}>{ini}</span>;
   }
   return <img src={'teachers/' + slug(name) + '.jpg'} alt={name} onError={() => setBroken(true)} style={Object.assign({}, box, { objectFit: 'cover', background: '#F5F0FF' })} />;
 }
@@ -256,11 +256,11 @@ export function FeaturesFaq({ app }) {
 
 /* ---------------- Course thumbnails ---------------- */
 // Own image: public/courses/<course id>.jpg (e.g. p1.jpg, ma10.jpg). Missing images show a subject-coloured cover.
-const SUBJECT_BG = { Maths: '#01579E,#0268BD', Biology: '#0A6B34,#138A47', Chemistry: '#5527B8,#6B3FD4', Physics: '#0B1430,#22407F', Business: '#9A4A06,#B85C0A', Economics: '#A3242A,#C0343A' };
+const SUBJECT_BG = { Maths: '#1B3F6E,#23508A', Biology: '#1F5D57,#2A6E67', Chemistry: '#2C3F78,#3A4E8C', Physics: '#16223A,#2F4A72', Business: '#A9470C,#C8550F', Economics: '#7A3B1D,#8E4A28' };
 export function CourseThumb({ c }) {
   const [broken, setBroken] = useState(false);
   return (
-    <div className="cthumb" style={{ background: 'linear-gradient(135deg,' + (SUBJECT_BG[c.subject] || SUBJECT_BG.Maths) + ')' }}>
+    <div className="cthumb" style={{ background: (SUBJECT_BG[c.subject] || SUBJECT_BG.Maths).split(',')[1] }}>
       {broken ? (
         <>
           <span className="cthumb-sub">{c.subject}</span>

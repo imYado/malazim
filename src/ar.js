@@ -2,9 +2,9 @@
 // To translate something new: copy the English text exactly as it appears and add  'English': 'العربية',
 const D = {
   // ---------- header / nav / footer ----------
-  '[Academy]': '[الأكاديمية]', 'Home': 'الرئيسية', 'Years': 'الصفوف', 'Sections': 'الأقسام', 'Courses': 'الدورات', 'Class': 'الصف', 'My learning': 'تعلّمي', 'Learning': 'تعلّمي', 'Dashboard': 'لوحة التحكم',
+  'Malazim': 'ملازم', 'Home': 'الرئيسية', 'Years': 'الصفوف', 'Sections': 'الأقسام', 'Courses': 'الدورات', 'Class': 'الصف', 'My learning': 'تعلّمي', 'Learning': 'تعلّمي', 'Dashboard': 'لوحة التحكم',
   'Activate code': 'تفعيل الكود', 'Search courses': 'ابحث عن الدورات', 'Search': 'بحث', 'My account': 'حسابي', 'Main': 'القائمة الرئيسية',
-  '© 2026 [Academy]. Not affiliated with Pearson. Pearson Edexcel names describe the qualifications taught.': '© 2026 [الأكاديمية]. لسنا تابعين لـ Pearson. تُستخدم أسماء Pearson Edexcel لوصف المؤهلات التي ندرّسها.',
+  '© 2026 Malazim. Not affiliated with Pearson. Pearson Edexcel names describe the qualifications taught.': '© 2026 ملازم. لسنا تابعين لـ Pearson. تُستخدم أسماء Pearson Edexcel لوصف المؤهلات التي ندرّسها.',
   'View as': 'العرض كـ', 'Role': 'الدور', 'Student': 'طالب', 'Teacher': 'مدرّس', 'Follow-up': 'المتابعة', 'Admin': 'الإدارة', 'Reset': 'إعادة ضبط', 'Close': 'إغلاق',
 
   // ---------- home ----------

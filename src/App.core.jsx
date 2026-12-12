@@ -99,7 +99,7 @@ class Core extends React.Component {
 
   renderVals() {
     const s = this.state;
-    const accent = this.props.accent ?? '#0268BD';
+    const accent = this.props.accent ?? '#23508A';
     const tint = accent + '14';
     const { courses, bundles: B0 } = this.data();
     const byId = {}; courses.forEach((c) => { byId[c.id] = c; });
@@ -466,14 +466,14 @@ export default class App extends Core {
   render() {
     const { isBundles, courses_live, accent, tint, navs, mtabs, roles, years, cy, yearTabs, featured, homeBundles, bundles, teachers, achievements, isHome, isYear, isSections, isCourses, isCourse, isBundle, isLesson, isCheckout, isPaid, isMy, isTools, isTeacher, isFollow, isAdmin, goHome, goCourses, goMy, goTools, openFree, openLesson, openHw, openExam, buyP1, q, onQ, yearCourses, noYearCourses, allShown, noneShown, filterTabs, secModes, secIsYear, secIsQual, secIsTrack, trackTabs, secYearTabs, track, trackRows, quals, c0, ctabs, tabLessons, tabHomework, tabExams, tabInperson, tabProgress, hwEmpty, hwHas, hwShown, hwSel, hwNoSel, h0, hwFilters, helpSrcs, helpText, onHelp, sendHelp, helpStatus, examNA, examReady, examRunning, examSubmitted, examMarked, startExam, exClock, exSaved, q1opts, q2opts, a3, onA3, onA4, a4Label, askSubmit, cancelSubmit, exConfirm, confirmText, submitExam, res, exFb, onExFb, startRecheck, sessions, prog, b0, cartRows, cartEmpty, cartTotalText, sumRows, deliveryTabs, deliveryNote, pay, paidText, lessonEyebrow, lessonIsFree, ttCues, c0teacher, vidState, caption, board, playing, notPlaying, playLabel, togglePlay, vidPct, tLabel, addBookmark, bmLabel, qShown, lq, lqFeedback, lqNoPick, lqVerdict, checkLq, resume, myEmpty, myHas, live, nextHw, examMeta, fixText, tasks, hasTasks, myCourses, myBundles, myBookings, hasBookings, toolTabs, tMistakes, tPlanner, tResit, tWhere, tArabic, tParent, mistakes, freshOpts, freshFb, sittings, plan, diag, diagLabel, runDiag, diagRows, wlLines, wlDone, wlFb, glossary, arabic, arabicStr, arabicSw, toggleArabic, parent, parentStr, parentSw, toggleParent, parentHw, parentFocus, tTabs, ttSubs, ttCreate, ttCourses, subs, revExam, revHw, revRows, rh, revNone, revHint, publishExam, nh, tCourses, liveReq, liveBtn, scheduleLive, fuQueue, weak, requestLive, liveReqLabel, aTabs, atCat, atPrices, atPurch, atBook, adminYears, adminBundles, purchases, adminBookings, noAdminBookings } = this.renderVals();
     return (
-<div className="main" style={S(`--accent: ${accent}; --tint: ${tint}; width: 100%; min-height: 100vh; background: #ffffff; color: #0B1430; font-family: 'Hanken Grotesk', Arial, sans-serif; font-size: 17px; line-height: 1.6; overflow-x: clip; -webkit-font-smoothing: antialiased`)}>
+<div className="main" style={S(`--accent: ${accent}; --tint: ${tint}; width: 100%; min-height: 100vh; background: #ffffff; color: #16223A; font-family: 'Hanken Grotesk', Arial, sans-serif; font-size: 17px; line-height: 1.6; overflow-x: clip; -webkit-font-smoothing: antialiased`)}>
 
   {/* HEADER */}
   <header className="hdr">
     <div className="wrap" style={S(`height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px`)}>
       <button type="button" onClick={goHome} style={S(`display: flex; align-items: center; gap: 9px; flex-shrink: 0; height: 40px`)}>
-        <span style={S(`width: 30px; height: 30px; border-radius: 8px; background: ${accent}; color: #ffffff; display: flex; align-items: center; justify-content: center; font-family: Archivo, Arial, sans-serif; font-weight: 700; font-size: 15px`)}>م</span>
-        <span style={S(`font-family: Archivo, Arial, sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.03em`)}>[Academy]</span>
+        <img src="logo.png" alt="" width="32" height="32" style={S(`width: 32px; height: 32px; display: block`)} />
+        <span style={S(`font-family: Archivo, Arial, sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.03em`)}>Malazim</span>
       </button>
       <nav className="dnav" style={S(`display: flex; gap: 2px; min-width: 0`)}>
         {(navs || []).map((n, _i) => <React.Fragment key={_i}>
@@ -484,7 +484,7 @@ export default class App extends Core {
         <button type="button" className="btn btn-sm btn-g" data-noi18n onClick={() => { setLang(getLang() === 'ar' ? 'en' : 'ar'); this.forceUpdate(); }} aria-label={getLang() === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'} style={S(`font-family: 'Readex Pro', sans-serif; font-weight: 600`)}>{getLang() === 'ar' ? 'English' : 'عربي'}</button>
         <button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ modal: 'code', codeMsg: '', codeOk: false })}>Activate code</button>
         <button type="button" className="btn btn-sm btn-g hide-s" aria-label="Search courses" onClick={goCourses} style={S(`color: #5B6478`)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span className="dsearch">Search</span></button>
-        {Object.keys(this.state.owned).length ? <button type="button" className="hide-s" aria-label="My account" onClick={goMy} style={S(`width: 34px; height: 34px; border-radius: 50%; background: #0B1430; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500`)}>DS</button> : null}
+        {Object.keys(this.state.owned).length ? <button type="button" className="hide-s" aria-label="My account" onClick={goMy} style={S(`width: 34px; height: 34px; border-radius: 50%; background: #16223A; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500`)}>DS</button> : null}
       </div>
     </div>
   </header>
@@ -752,7 +752,7 @@ export default class App extends Core {
           <div className="card pad stack" style={S(`gap: 12px`)}>
             <h3 className="h3">What comes with the course</h3>
             <div className="list" style={S(`font-size: 14px`)}>
-              {(c0.includes || []).map((inc, _i) => <React.Fragment key={_i}><div style={S(`padding: 10px 0; display: flex; gap: 10px`)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B1430" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={S(`flex-shrink: 0; margin-top: 2px`)}><path d="M5 12l5 5 9-10"></path></svg><span>{inc}</span></div></React.Fragment>)}
+              {(c0.includes || []).map((inc, _i) => <React.Fragment key={_i}><div style={S(`padding: 10px 0; display: flex; gap: 10px`)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16223A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={S(`flex-shrink: 0; margin-top: 2px`)}><path d="M5 12l5 5 9-10"></path></svg><span>{inc}</span></div></React.Fragment>)}
             </div>
           </div>
           <div className="card pad stack" style={S(`gap: 12px`)}>
@@ -852,7 +852,7 @@ export default class App extends Core {
           </> : null}
           {(examSubmitted) ? <>
             <div className="card pad stack" style={S(`gap: 10px; text-align: center; align-items: center; padding: 40px 24px`)}>
-              <span style={S(`width: 52px; height: 52px; border-radius: 50%; background: #0B1430; display: flex; align-items: center; justify-content: center`)}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+              <span style={S(`width: 52px; height: 52px; border-radius: 50%; background: #16223A; display: flex; align-items: center; justify-content: center`)}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
               <h3 className="h2">Exam submitted</h3>
               <p className="muted">Your answers and attachments were sent to {c0.teacher} for marking. Switch the demo to Teacher to mark it.</p>
             </div>
@@ -987,7 +987,7 @@ export default class App extends Core {
   {/* ============ CHECKOUT ============ */}
   {(isCheckout) ? <>
     <section className="sec" style={S(`padding-top: 32px`)}>
-      <div className="card row" style={S(`padding: 12px 16px; gap: 10px; background: #0B1430; color: #ffffff; border: 0`)}><span className="chip" style={S(`background: rgba(255,255,255,0.16); color: #ffffff`)}>Demo checkout</span><span style={S(`font-size: 14px`)}>No real payment is taken. Prices are sample prices.</span></div>
+      <div className="card row" style={S(`padding: 12px 16px; gap: 10px; background: #16223A; color: #ffffff; border: 0`)}><span className="chip" style={S(`background: rgba(255,255,255,0.16); color: #ffffff`)}>Demo checkout</span><span style={S(`font-size: 14px`)}>No real payment is taken. Prices are sample prices.</span></div>
       <h1 className="h1" style={S(`font-size: 40px`)}>Checkout</h1>
       <div className="split">
         <div className="stack" style={S(`gap: 14px`)}>
@@ -1025,7 +1025,7 @@ export default class App extends Core {
   {/* ============ PAID ============ */}
   {(isPaid) ? <>
     <section className="sec" style={S(`padding-top: 48px; align-items: center; text-align: center`)}>
-      <span style={S(`width: 60px; height: 60px; border-radius: 50%; background: #0B1430; display: flex; align-items: center; justify-content: center`)}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+      <span style={S(`width: 60px; height: 60px; border-radius: 50%; background: #16223A; display: flex; align-items: center; justify-content: center`)}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
       <h1 className="h1" style={S(`font-size: 40px`)}>You're enrolled.</h1>
       <p className="lead" style={S(`max-width: 560px`)}>{paidText}</p>
       <div className="row" style={S(`justify-content: center`)}><button type="button" className="btn btn-p" onClick={goMy}>Go to My learning</button><button type="button" className="btn btn-g" onClick={goCourses}>Add another unit</button></div>
@@ -1041,7 +1041,7 @@ export default class App extends Core {
         <div className="card pad stack" style={S(`gap: 12px; align-items: flex-start`)}><h3 className="h3">You don't own any courses yet.</h3><p className="muted">Start with the free P1 lesson, or find the course you need.</p><div className="row"><button type="button" className="btn btn-p" onClick={goCourses}>Find your course</button><button type="button" className="btn btn-g" onClick={openFree}>Try a free lesson</button></div></div>
       </> : null}
       {(myHas) ? <>
-        {(live) ? <><div className="card row between" style={S(`padding: 14px 18px; background: #0B1430; color: #ffffff; border: 0`)}><span style={S(`font-size: 14px`)}><b style={S(`font-weight: 500`)}>Live revision · Integration</b> · Thursday 19:00 with Omar Khalil</span><span className="chip" style={S(`background: rgba(255,255,255,0.16); color: #ffffff`)}>Scheduled</span></div></> : null}
+        {(live) ? <><div className="card row between" style={S(`padding: 14px 18px; background: #16223A; color: #ffffff; border: 0`)}><span style={S(`font-size: 14px`)}><b style={S(`font-weight: 500`)}>Live revision · Integration</b> · Thursday 19:00 with Omar Khalil</span><span className="chip" style={S(`background: rgba(255,255,255,0.16); color: #ffffff`)}>Scheduled</span></div></> : null}
         <div className="g4">
           <button type="button" className="card ccard" onClick={openLesson}><span className="eyebrow">Continue watching</span><h3 style={S(`font-size: 17px`)}>P1 · Lesson 5</h3><div className="bar"><div style={S(`width: ${vidPct}`)}></div></div><span className="muted" style={S(`font-size: 13px`)}>At {tLabel}</span></button>
           <button type="button" className="card ccard" onClick={openLesson}><span className="eyebrow">Study Guide</span><h3 style={S(`font-size: 17px`)}>P1 · page 24</h3><span className="muted" style={S(`font-size: 13px`)}>Exercise 5B · Q6</span></button>
@@ -1258,7 +1258,7 @@ export default class App extends Core {
     <div className="row between" style={S(`gap: 16px`)}>
       <div className="stack" style={S(`gap: 6px`)}>
         <span style={S(`color: #fff; font-weight: 600`)}>Questions? WhatsApp: {WHATSAPP ? <a href={'https://wa.me/' + WHATSAPP} target="_blank" rel="noopener noreferrer" style={S(`text-decoration: underline`)}>+{WHATSAPP}</a> : '[WhatsApp number]'} · [Academy address]</span>
-        <span>© 2026 [Academy]. Not affiliated with Pearson. Pearson Edexcel names describe the qualifications taught.</span>
+        <span>© 2026 Malazim. Not affiliated with Pearson. Pearson Edexcel names describe the qualifications taught.</span>
       </div>
       {/* demo role switch: only while developing locally, or with ?demo in the address */}
       {/localhost|127\.0\.0\.1/.test(window.location.hostname) || /[?&]demo/.test(window.location.search) ? <div className="row" style={S(`gap: 10px`)}>

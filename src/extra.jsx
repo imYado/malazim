@@ -74,9 +74,9 @@ export class CoursePlayer extends React.Component {
       <div className="player-grid">
         <div className="stack" style={{ gap: 14 }}>
           {url ? (
-            <video ref={this.vid} src={url} controls playsInline onTimeUpdate={onTime} style={{ width: '100%', aspectRatio: '16 / 9', borderRadius: 16, background: '#0B1430' }} />
+            <video ref={this.vid} src={url} controls playsInline onTimeUpdate={onTime} style={{ width: '100%', aspectRatio: '16 / 9', borderRadius: 16, background: '#16223A' }} />
           ) : (
-            <div onClick={toggle} style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 16, background: '#0B1430', color: '#fff', padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer', overflow: 'hidden' }}>
+            <div onClick={toggle} style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 16, background: '#16223A', color: '#fff', padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer', overflow: 'hidden' }}>
               <div className="row between"><span style={{ fontSize: 13, color: '#A3A3A3' }}>Lesson {idx + 1} · {L0.title}</span><span className="chip" style={{ background: 'rgba(255,255,255,.14)', color: '#fff' }}>{ac ? 'Paused · question' : playing ? 'Playing' : 'Paused'}</span></div>
               <div style={{ textAlign: 'center' }}><p style={{ fontFamily: 'Archivo, Arial, sans-serif', fontWeight: 800, fontSize: 'clamp(20px, 3.4vw, 34px)', letterSpacing: '-0.02em' }}>{L0.title}</p><p style={{ color: '#A3A3A3', fontSize: 14, marginTop: 6 }}>Study Guide {L0.pages}</p></div>
               <p style={{ alignSelf: 'center', textAlign: 'center', fontSize: 14, lineHeight: 1.45, background: 'rgba(0,0,0,.55)', padding: '8px 12px', borderRadius: 8, maxWidth: 560 }}>{caption}</p>

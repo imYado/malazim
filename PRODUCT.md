@@ -34,7 +34,7 @@ Students study at home on phones and laptops, with the printed Study Guide besid
 
 ## Brand Commitments
 
-Name and logo not decided yet: keep the `[Academy]` placeholder until the owner supplies them.
+Name: **Malazim** (Arabic: ملازم). Logo: the open blue book with an orange bookmark (`public/logo.png`). Theme: navy and steel blue, with orange as the secondary colour; keep gradients to a minimum.
 
 ## Evidence on Hand
 
