@@ -592,7 +592,7 @@ export default class App extends Core {
 
     <TeachersSection app={this} />
 
-    <section className="sec band">
+    <section className="sec">
       <div className="row between"><h2 className="h2">Bundles.</h2><button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ view: 'bundles' })}>All bundles</button></div>
       <div className="g3">
         {(homeBundles || []).map((b, _i) => <React.Fragment key={_i}>

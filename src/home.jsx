@@ -48,7 +48,7 @@ export function TeachersSection({ app }) {
   const set = (o) => app.setState(o);
   const all = app.state.teachersAll;
   return (
-    <section className="sec">
+    <section className="sec band">
       <h2 className="h2">Your teachers.</h2>
       <div className="tgrid">
         {(all ? TEACHERS : TEACHERS.slice(0, 4)).map((t) => (
