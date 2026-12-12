@@ -512,15 +512,21 @@ export default class App extends Core {
         <div className="hero-art" aria-label="A lesson paused at Question 6, next to page 24 of the printed Study Guide" role="img">
           <div className="hv">
             <div className="hv-photo" data-noi18n dir="ltr"><svg className="stick" viewBox="0 0 320 200" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-              <rect x="34" y="40" width="168" height="92" rx="8" fill="#F4F7FB" />
-              <rect x="34" y="132" width="168" height="5" rx="2" fill="#93AECC" />
-              <text x="52" y="74" fontFamily="Archivo, Arial, sans-serif" fontWeight="700" fontSize="19" fill="#1B2A44">y = 3x⁴ − 2x²</text>
-              <text x="52" y="108" fontFamily="Archivo, Arial, sans-serif" fontWeight="700" fontSize="19" fill="#C8550F">dy/dx = ?</text>
-              <g fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="262" cy="64" r="15" />
-                <path d="M262 79v50M262 129l-15 34M262 129l15 34M262 94l-22-14M262 94l18 20" />
+              <g fill="none" stroke="#E9EFF7" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="30" y="34" width="160" height="96" rx="10" strokeWidth="2.5" fill="rgba(233,239,247,.06)" />
+                <path d="M50 66h70M50 90h96M50 112h52" strokeWidth="5" opacity=".35" />
+                <path d="M132 58l10 10 20-22" strokeWidth="4" />
               </g>
-              <path d="M240 80L200 62" stroke="#E8762E" strokeWidth="4" strokeLinecap="round" />
+              <g fill="#E9EFF7">
+                <circle cx="262" cy="56" r="14" />
+                <path d="M248 76h28a10 10 0 0 1 10 10l-5 54h-38l-5-54a10 10 0 0 1 10-10z" />
+              </g>
+              <g fill="none" stroke="#E9EFF7" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M255 140l-3 38M269 140l3 38" strokeWidth="11" />
+                <path d="M248 86l-22-14" strokeWidth="10" />
+                <path d="M226 72l-30-22" strokeWidth="3" />
+                <path d="M280 88l6 36" strokeWidth="10" />
+              </g>
             </svg></div>
             <div className="hv-top"><span className="hv-chip">P1 · Lesson 5</span><span className="hv-chip hv-paused"><Icon name="play" size={11} fill="currentColor" />Paused at 04:12</span></div>
             <div className="hv-cap">“Go to page 24 in your Study Guide and solve Question 6.”</div>
