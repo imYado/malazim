@@ -37,7 +37,33 @@ export const DEFAULT_CUES = {
 
 /* ---------------- Course player ---------------- */
 export class CoursePlayer extends React.Component {
-  constructor(p) { super(p); this.vid = React.createRef(); }
+  constructor(p) {
+    super(p);
+    this.vid = React.createRef(); this.shell = React.createRef();
+    this.state = { ctl: true, fs: false, fakeFs: false, vplaying: false, vdur: null };
+    this.onFs = () => this.setState({ fs: document.fullscreenElement === this.shell.current || document.webkitFullscreenElement === this.shell.current });
+    this.toggleFs = () => {
+      const el = this.shell.current; if (!el) return;
+      const inFs = document.fullscreenElement || document.webkitFullscreenElement;
+      if (inFs) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+      if (this.state.fakeFs) { this.setState({ fakeFs: false }); document.documentElement.classList.remove('no-scroll'); return; }
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      // iPhone Safari has no element fullscreen: fill the window instead
+      if (req) req.call(el).catch(() => this.setState({ fakeFs: true }));
+      else { this.setState({ fakeFs: true }); document.documentElement.classList.add('no-scroll'); }
+    };
+    // controls: shown on tap / mouse move, hidden 2.5 s later while playing
+    this.poke = (playing) => {
+      clearTimeout(this.hideT);
+      if (!this.state.ctl) this.setState({ ctl: true });
+      if (playing && !this.overCtl) this.hideT = setTimeout(() => this.setState({ ctl: false }), 2500);
+    };
+  }
+  componentDidMount() { document.addEventListener('fullscreenchange', this.onFs); document.addEventListener('webkitfullscreenchange', this.onFs); }
+  componentWillUnmount() {
+    document.removeEventListener('fullscreenchange', this.onFs); document.removeEventListener('webkitfullscreenchange', this.onFs);
+    clearTimeout(this.hideT); clearTimeout(this.bmT); document.documentElement.classList.remove('no-scroll');
+  }
   render() {
     const { app, cid, free, only } = this.props;
     const s = app.state;
@@ -51,8 +77,9 @@ export class CoursePlayer extends React.Component {
     const playing = s.playing && s.playKey === key;
     const ac = s.activeCue && s.activeCue.key === key ? cues[s.activeCue.i] : null;
     const set = (o) => app.setState(o);
+    const dur = (url && this.state.vdur) || L0.dur;
     const seek = (nt) => {
-      nt = Math.max(0, Math.min(L0.dur, nt));
+      nt = Math.max(0, Math.min(dur, nt));
       if (this.vid.current) this.vid.current.currentTime = nt;
       set({ pos: Object.assign({}, s.pos, { [key]: nt }) });
     };
@@ -86,86 +113,107 @@ export class CoursePlayer extends React.Component {
     };
     const delBm = (id) => set({ bms: allBms.filter((b) => b.id !== id) });
     const clearBms = () => set({ bms: allBms.filter((b) => b.key !== key) });
-    const pct = Math.min(100, (t / L0.dur) * 100);
+    const pct = Math.min(100, (t / dur) * 100);
+    const isPlaying = url ? this.state.vplaying : playing;
+    const showCtl = !isPlaying || this.state.ctl || !!ac;
+    const seekAt = (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      let f = (e.clientX - r.left) / r.width;
+      if (getComputedStyle(e.currentTarget).direction === 'rtl') f = 1 - f;
+      seek(Math.max(0, Math.min(1, f)) * dur); this.poke(isPlaying);
+    };
+    // tap on the picture: first tap shows the controls (touch), otherwise play / pause like YouTube
+    const onSurface = (e) => {
+      if (e.pointerType === 'touch' && !showCtl) { this.poke(isPlaying); return; }
+      toggle(); this.poke(!isPlaying);
+    };
+    const onKey = (e) => {
+      const k = e.key.toLowerCase();
+      if (k === ' ' || k === 'k') { e.preventDefault(); toggle(); this.poke(!isPlaying); }
+      else if (k === 'arrowright') { e.preventDefault(); seek(t + 5); this.poke(isPlaying); }
+      else if (k === 'arrowleft') { e.preventDefault(); seek(t - 5); this.poke(isPlaying); }
+      else if (k === 'f') this.toggleFs();
+      else if (k === 'b') toggleBm();
+      else if (k === 'escape' && this.state.fakeFs) this.toggleFs();
+    };
     const caption = ac ? `“Pause here: go to page ${ac.page} in the Study Guide and solve Question ${ac.qn}.”`
       : playing ? `${app.data().courses.find((c) => c.id === cid)?.teacher || 'Your teacher'} is explaining ${L0.title.toLowerCase()}…` : 'Press play to start the lesson.';
 
     return (
       <div className="player-grid">
         <div className="stack" style={{ gap: 14 }}>
-          {url ? (
-            <video ref={this.vid} src={url} controls playsInline onTimeUpdate={onTime} style={{ width: '100%', aspectRatio: '16 / 9', borderRadius: 16, background: '#16223A' }} />
-          ) : (
-            <div onClick={toggle} style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 16, background: '#16223A', color: '#fff', padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer', overflow: 'hidden' }}>
-              <div className="row between"><span style={{ fontSize: 13, color: '#A3A3A3' }}>Lesson {idx + 1} · {L0.title}</span><span className="chip" style={{ background: 'rgba(255,255,255,.14)', color: '#fff' }}>{ac ? 'Paused · question' : playing ? 'Playing' : 'Paused'}</span></div>
-              <div style={{ textAlign: 'center' }}><p style={{ fontFamily: 'Archivo, Arial, sans-serif', fontWeight: 800, fontSize: 'clamp(20px, 3.4vw, 34px)', letterSpacing: '-0.02em' }}>{L0.title}</p><p style={{ color: '#A3A3A3', fontSize: 14, marginTop: 6 }}>Study Guide {L0.pages}</p></div>
-              <p style={{ alignSelf: 'center', textAlign: 'center', fontSize: 14, lineHeight: 1.45, background: 'rgba(0,0,0,.55)', padding: '8px 12px', borderRadius: 8, maxWidth: 560 }}>{caption}</p>
-            </div>
-          )}
-          {!url && (
-            <div className="card" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
-              <button type="button" className="btn btn-sm btn-d" aria-label={playing ? 'Pause' : 'Play'} onClick={toggle} style={{ width: 40, padding: 0 }}>
-                {playing ? <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1" /><rect x="14" y="4" width="5" height="16" rx="1" /></svg>
-                  : <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>}
+          <div ref={this.shell} className={'pshell' + (this.state.fakeFs ? ' fake-fs' : '') + (this.state.fs || this.state.fakeFs ? ' is-fs' : '')}>
+            <div className={'pvid' + (showCtl ? ' ctl-on' : '')} tabIndex={0} aria-label="Lesson video. Space to play or pause, arrows to skip, F for fullscreen, B to save a moment."
+              onPointerUp={onSurface} onMouseMove={() => this.poke(isPlaying)} onKeyDown={onKey}>
+              {url ? (
+                <video ref={this.vid} src={url} playsInline onTimeUpdate={onTime} onPlay={() => this.setState({ vplaying: true })} onPause={() => this.setState({ vplaying: false })}
+                  onLoadedMetadata={(e) => this.setState({ vdur: Math.floor(e.currentTarget.duration) || null })} className="pvid-media" />
+              ) : (
+                <div className="pvid-media pvid-demo">
+                  <div className="row between"><span style={{ fontSize: 13, color: '#A3A3A3' }}>Lesson {idx + 1} · {L0.title}</span></div>
+                  <div style={{ textAlign: 'center' }}><p style={{ fontFamily: 'Archivo, Arial, sans-serif', fontWeight: 800, fontSize: 'clamp(20px, 3.4vw, 34px)', letterSpacing: '-0.02em' }}>{L0.title}</p><p style={{ color: '#A3A3A3', fontSize: 14, marginTop: 6 }}>Study Guide {L0.pages}</p></div>
+                  {isPlaying || ac ? <p className="pvid-cap">{caption}</p> : <span />}
+                </div>
+              )}
+              <button type="button" className="pbig" tabIndex={-1} aria-hidden="true" onPointerUp={(e) => { e.stopPropagation(); if (showCtl) toggle(); else this.poke(isPlaying); }}>
+                {isPlaying ? <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="4" width="4.5" height="16" rx="1" /><rect x="13.5" y="4" width="4.5" height="16" rx="1" /></svg>
+                  : <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M8 4.5l12 7.5-12 7.5z" /></svg>}
               </button>
-              <button type="button" className="btn btn-sm btn-g hide-s" onClick={() => seek(t - 10)} aria-label="Back 10 seconds">−10s</button>
-              <div role="slider" aria-label="Seek" aria-valuemin={0} aria-valuemax={L0.dur} aria-valuenow={Math.round(t)} tabIndex={0}
-                onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); seek(((e.clientX - r.left) / r.width) * L0.dur); }}
-                onKeyDown={(e) => { if (e.key === 'ArrowRight') seek(t + 5); if (e.key === 'ArrowLeft') seek(t - 5); }}
-                style={{ flex: 1, position: 'relative', height: 20, display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
-                <div className="bar" style={{ width: '100%' }}><div style={{ width: pct + '%' }} /></div>
-                {bms.map((b) => <span key={b.id} className="bm-tick" style={{ left: (b.t / L0.dur) * 100 + '%' }} aria-hidden="true" />)}
-                {cues.map((c, i) => <span key={i} title={'Question at ' + mmss(c.t)} className="cue-dot" style={{ left: (c.t / L0.dur) * 100 + '%', background: s.cueDone[key + '#' + i] ? '#A3A3A3' : 'var(--accent)' }} />)}
+              {s.bmMsg ? <span role="status" className="ptoast">{s.bmMsg}</span> : null}
+              <div className="pctl" onPointerUp={(e) => e.stopPropagation()} onMouseEnter={() => { this.overCtl = true; clearTimeout(this.hideT); }} onMouseLeave={() => { this.overCtl = false; this.poke(isPlaying); }}>
+                <div className="pbar" role="slider" aria-label="Seek" aria-valuemin={0} aria-valuemax={dur} aria-valuenow={Math.round(t)} aria-valuetext={mmss(t)}
+                  onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); this.drag = true; seekAt(e); }}
+                  onPointerMove={(e) => { if (this.drag) seekAt(e); }} onPointerUp={() => { this.drag = false; }}>
+                  <div className="pbar-track"><div className="pbar-fill" style={{ width: pct + '%' }} /></div>
+                  {cues.map((c, i) => <span key={'q' + i} title={'Question at ' + mmss(c.t)} className="pcue" style={{ '--x': (c.t / dur) * 100 + '%', background: s.cueDone[key + '#' + i] ? '#A3A3A3' : '#93AECC' }} />)}
+                  {bms.map((b) => <button key={b.id} type="button" className={'pbm' + (here && here.id === b.id ? ' on' : '')} style={{ '--x': (b.t / dur) * 100 + '%' }} title={'Saved moment ' + mmss(b.t)} aria-label={'Go to saved moment ' + mmss(b.t)}
+                    onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); seek(b.t); this.poke(isPlaying); }} />)}
+                  <span className="pbar-knob" style={{ '--x': pct + '%' }} />
+                </div>
+                <div className="prow">
+                  <button type="button" className="pbtn" onClick={toggle} aria-label={isPlaying ? 'Pause' : 'Play'}>
+                    {isPlaying ? <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1" /><rect x="13.5" y="4" width="4.5" height="16" rx="1" /></svg>
+                      : <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 4.5l12 7.5-12 7.5z" /></svg>}
+                  </button>
+                  <button type="button" className="pbtn" onClick={() => seek(t - 10)} aria-label="Back 10 seconds"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6" /><path d="M4 4v4h4" /><text x="12" y="15.5" fontSize="7.5" fontWeight="700" textAnchor="middle" fill="currentColor" stroke="none">10</text></svg></button>
+                  <button type="button" className="pbtn" onClick={() => seek(t + 10)} aria-label="Forward 10 seconds"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v4h-4" /><text x="12" y="15.5" fontSize="7.5" fontWeight="700" textAnchor="middle" fill="currentColor" stroke="none">10</text></svg></button>
+                  <span className="ptime mono" dir="ltr">{mmss(t)} / {mmss(dur)}</span>
+                  <span style={{ flex: 1 }} />
+                  <button type="button" className={'pbtn' + (here ? ' pbtn-on' : '')} onClick={toggleBm} aria-pressed={!!here} aria-label={here ? 'Remove saved moment' : 'Save this moment'} title={here ? 'Remove saved moment' : 'Save this moment'}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill={here ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
+                  </button>
+                  <button type="button" className="pbtn" onClick={this.toggleFs} aria-label={this.state.fs || this.state.fakeFs ? 'Exit fullscreen' : 'Fullscreen'} title={this.state.fs || this.state.fakeFs ? 'Exit fullscreen' : 'Fullscreen'}>
+                    {this.state.fs || this.state.fakeFs
+                      ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
+                      : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>}
+                  </button>
+                </div>
               </div>
-              <span className="mono muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{mmss(t)} / {mmss(L0.dur)}</span>
-              <button type="button" className={'btn btn-sm ' + (here ? 'btn-bm-on' : 'btn-g')} onClick={toggleBm} aria-pressed={!!here} aria-label={here ? 'Remove saved moment' : 'Save this moment'} title={here ? 'Remove saved moment' : 'Save this moment'}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill={here ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
-              </button>
             </div>
-          )}
-          <p className="muted" style={{ fontSize: 13 }}>
-            {cues.length ? `${cues.length} question${cues.length > 1 ? 's' : ''} in this lesson — the video pauses at each one. ` : 'No in-video questions in this lesson yet. '}
-            {url ? '' : 'Demo playback runs at 4× speed. '}Your position is saved.
-          </p>
-          <div className="card bm-card">
-            <div className="row between" style={{ gap: 8 }}>
-              <h3 className="h3" style={{ fontSize: 16 }}>Saved moments{bms.length ? <span className="muted" style={{ fontWeight: 400 }}> · {bms.length}</span> : null}</h3>
-              <div className="row" style={{ gap: 6 }}>
-                {s.bmMsg ? <span role="status" className="muted" style={{ fontSize: 13 }}>{s.bmMsg}</span> : null}
-                {url ? <button type="button" className={'btn btn-sm ' + (here ? 'btn-bm-on' : 'btn-g')} onClick={toggleBm}>{here ? 'Remove' : 'Save this moment'}</button> : null}
-                {bms.length > 1 ? <button type="button" className="btn btn-sm btn-g" onClick={clearBms}>Clear all</button> : null}
+            {ac && (
+              <div className="card pad stack" style={{ gap: 12, borderColor: 'var(--accent)' }}>
+                <span className="eyebrow" style={{ color: 'var(--accent)' }}>Video paused · Study Guide p.{ac.page} · Q{ac.qn}</span>
+                <p>Work it out in your Study Guide, then choose your answer. {ac.prompt}</p>
+                <div className="stack" style={{ gap: 8 }}>
+                  {ac.opts.map((o, i) => {
+                    let cls = 'opt';
+                    if (s.cueChecked) cls = i === ac.correct ? 'opt right' : s.cuePick === i ? 'opt wrong' : 'opt';
+                    else if (s.cuePick === i) cls = 'opt sel';
+                    return <button key={i} type="button" className={cls} onClick={() => pick(i)}><span className="letter">{L[i]}</span>{o}</button>;
+                  })}
+                </div>
+                {s.cueChecked && <div style={{ background: '#F1F6FC', borderRadius: 12, padding: 14, fontSize: 14, lineHeight: 1.55 }}><b style={{ fontWeight: 500 }}>{s.cuePick === ac.correct ? 'Correct.' : `Not quite — the answer is ${L[ac.correct]}.`}</b> {ac.expl}</div>}
+                <div className="row">
+                  <button type="button" className="btn btn-d" disabled={s.cuePick == null || s.cueChecked} onClick={() => set({ cueChecked: true })}>Check answer</button>
+                  {s.cueChecked && <button type="button" className="btn btn-p" onClick={resume}>Resume video</button>}
+                </div>
               </div>
-            </div>
-            {bms.length ? (
-              <ul className="bm-list">
-                {bms.map((b) => (
-                  <li key={b.id} className={here && here.id === b.id ? 'on' : ''}>
-                    <button type="button" className="bm-go" onClick={() => seek(b.t)} aria-label={'Go to ' + mmss(b.t)}><span className="mono">{mmss(b.t)}</span></button>
-                    <button type="button" className="bm-x" onClick={() => delBm(b.id)} aria-label={'Delete ' + mmss(b.t)}>×</button>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="muted" style={{ fontSize: 13 }}>Tap the bookmark button to save a moment. Tap it again near that moment to remove it.</p>}
+            )}
           </div>
-          {ac && (
-            <div className="card pad stack" style={{ gap: 12, borderColor: 'var(--accent)' }}>
-              <span className="eyebrow" style={{ color: 'var(--accent)' }}>Video paused · Study Guide p.{ac.page} · Q{ac.qn}</span>
-              <p>Work it out in your Study Guide, then choose your answer. {ac.prompt}</p>
-              <div className="stack" style={{ gap: 8 }}>
-                {ac.opts.map((o, i) => {
-                  let cls = 'opt';
-                  if (s.cueChecked) cls = i === ac.correct ? 'opt right' : s.cuePick === i ? 'opt wrong' : 'opt';
-                  else if (s.cuePick === i) cls = 'opt sel';
-                  return <button key={i} type="button" className={cls} onClick={() => pick(i)}><span className="letter">{L[i]}</span>{o}</button>;
-                })}
-              </div>
-              {s.cueChecked && <div style={{ background: '#F1F6FC', borderRadius: 12, padding: 14, fontSize: 14, lineHeight: 1.55 }}><b style={{ fontWeight: 500 }}>{s.cuePick === ac.correct ? 'Correct.' : `Not quite — the answer is ${L[ac.correct]}.`}</b> {ac.expl}</div>}
-              <div className="row">
-                <button type="button" className="btn btn-d" disabled={s.cuePick == null || s.cueChecked} onClick={() => set({ cueChecked: true })}>Check answer</button>
-                {s.cueChecked && <button type="button" className="btn btn-p" onClick={resume}>Resume video</button>}
-              </div>
-            </div>
-          )}
+          <p className="muted" style={{ fontSize: 13 }}>
+            {cues.length ? `${cues.length} question${cues.length > 1 ? 's' : ''} in this lesson. The video pauses at each one. ` : 'No in-video questions in this lesson yet. '}
+            {url ? '' : 'Demo playback runs at 4× speed. '}Saved moments show as orange marks on the bar.
+          </p>
         </div>
 
         {only == null && (
