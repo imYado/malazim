@@ -49,7 +49,7 @@ export function TeachersSection({ app }) {
   const all = app.state.teachersAll;
   return (
     <section className="sec">
-      <div className="stack" style={{ gap: 6 }}><h2 className="h2">One teacher per unit. They teach it, and they mark it.</h2><p className="muted">The teacher in your videos is the one who marks your homework and exams.</p></div>
+      <h2 className="h2">Your teachers.</h2>
       <div className="tgrid">
         {(all ? TEACHERS : TEACHERS.slice(0, 4)).map((t) => (
           <div key={t.name} className="card tcard">
@@ -61,7 +61,6 @@ export function TeachersSection({ app }) {
                 <span className="muted" style={{ fontSize: 13 }}>{t.subject} · {t.years} yrs</span>
               </div>
             </div>
-            <p className="muted" style={{ fontSize: 14, lineHeight: 1.5 }}>{t.bio}</p>
             <div className="row" style={{ gap: 8, marginTop: 'auto' }}>
               <button type="button" className="btn btn-sm btn-p" onClick={() => set({ view: 'courses', fy: 'All', q: t.name })}>View courses</button>
               <button type="button" className="btn btn-sm btn-g" onClick={() => set({ modal: 'tutor', tutorDraft: Object.assign({}, app.state.tutorDraft, { teacher: t.name }) })}>Private session</button>
@@ -186,7 +185,7 @@ export function Challenge({ app }) {
   const rows = (answered ? BOARD.concat([['You', mine]]) : BOARD).slice().sort((a, b) => b[1] - a[1]);
   return (
     <section className="sec band">
-      <div className="stack" style={{ gap: 6 }}><h2 className="h2">Answer, earn points, climb the board.</h2><p className="muted">A new question every Sunday. Right answers earn 50 points, every try earns 10.</p></div>
+      <h2 className="h2">Weekly challenge.</h2>
       <div className="split">
         <div className="card pad stack" style={{ gap: 12 }}>
           <div className="row between"><span className="chip a">P1 · Differentiation</span><span className="muted" style={{ fontSize: 13 }}>{answered ? 'New question on Sunday' : 'Ends Saturday'}</span></div>
@@ -244,10 +243,10 @@ export function FeaturesFaq({ app }) {
   const freeLesson = () => set(s.owned.p1 ? { view: 'course', cid: 'p1', ctab: 'lessons' } : { view: 'lesson', lessonFree: true, cid: 'p1' });
   return (
     <section className="sec">
-      <h2 className="h2">Questions students ask.</h2>
+      <h2 className="h2">Questions.</h2>
       <Accordion items={FAQ} open={s.faqOpen} onOpen={(i) => set({ faqOpen: i })} />
       <div className="cta-band">
-        <div className="stack" style={{ gap: 6 }}><h2 className="h2" style={{ color: '#fff' }}>See how it works in a free lesson.</h2><p>Watch P1 Lesson 5 and try the Study Guide question yourself. No account needed.</p></div>
+        <h2 className="h2" style={{ color: '#fff' }}>Try a free lesson.</h2>
         <div className="row"><button type="button" className="btn btn-w" onClick={freeLesson}><Icon name="play" size={14} fill="currentColor" />Try a free lesson</button><button type="button" className="btn btn-o" onClick={() => set({ modal: 'code', codeMsg: '', codeOk: false })}>Activate code</button></div>
       </div>
     </section>

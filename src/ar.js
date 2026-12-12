@@ -51,6 +51,8 @@ const D = {
   'Your chance to be top of your class.': 'فرصتك لتكون الأول على صفّك.', 'Start with a free lesson, or activate the code you already have.': 'ابدأ بدرس مجاني، أو فعّل الكود الذي لديك.', 'Find your course': 'ابحث عن دورتك',
 
   // ---------- home v2 ----------
+  'Pearson Edexcel IGCSE, AS and A Level · Years 10–13': 'إدكسل IGCSE وAS وA Level · الصفوف 10–13',
+  'Your teachers.': 'مدرّسوك.', 'Weekly challenge.': 'التحدي الأسبوعي.', 'Try a free lesson.': 'جرّب درسًا مجانيًا.', 'Questions.': 'أسئلة شائعة.',
   'Every Study Guide page,': 'كل صفحة في الملزمة،', 'taught by your own teacher.': 'يشرحها لك مدرّسك.',
   'For Pearson Edexcel International GCSE, AS and A Level, Years 10–13. The lesson pauses at each question so you solve it in your printed Study Guide, then your teacher works it through and marks your homework. Buy only the unit you need.': 'لمناهج بيرسون إدكسل ⁦International GCSE⁩ و⁦AS⁩ و⁦A Level⁩، من الصف العاشر إلى الثالث عشر. يتوقف الدرس عند كل سؤال لتحلّه في ملزمتك المطبوعة، ثم يشرحه مدرّسك ويصحح واجباتك. اشترِ الوحدة التي تحتاجها فقط.',
   'Find your unit, e.g. P1': 'وحدتك، مثل P1', 'Edexcel teachers, one per unit': 'مدرّسين لإدكسل، مدرّس لكل وحدة',

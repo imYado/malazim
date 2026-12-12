@@ -497,7 +497,7 @@ export default class App extends Core {
       <div className="hero-grid">
         <div className="stack" style={S(`gap: 22px`)}>
           <h1 className="h1">Every Study Guide page,<br /><span className="hl">taught by your own teacher.</span></h1>
-          <p className="lead">For Pearson Edexcel International GCSE, AS and A Level, Years 10–13. The lesson pauses at each question so you solve it in your printed Study Guide, then your teacher works it through and marks your homework. Buy only the unit you need.</p>
+          <p className="lead">Pearson Edexcel IGCSE, AS and A Level · Years 10–13</p>
           <form className="hsearch" role="search" onSubmit={(e) => { e.preventDefault(); goCourses(); }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.7)" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={S(`margin-inline-start: 8px; flex-shrink: 0`)}><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
             <input type="search" aria-label="Search courses" placeholder="Subject or unit, e.g. P1" value={q} onChange={onQ} />
@@ -506,7 +506,6 @@ export default class App extends Core {
           <div className="scope" role="group" aria-label="Or pick your year">{(years || []).map((y) => <button key={y.n} type="button" onClick={y.go}>{y.title}</button>)}</div>
           <div className="row" style={S(`gap: 18px`)}>
             <button type="button" className="btn btn-o btn-sm" onClick={openFree}><Icon name="play" size={14} fill="currentColor" />Try a free lesson</button>
-            <span className="row" style={S(`gap: 10px; font-size: 13px; color: rgba(255,255,255,.78)`)}><span className="avstack">{(teachers || []).slice(0, 4).map((t, _i) => <TeacherPhoto key={_i} name={t.name} size="32px" />)}</span>{(teachers || []).length} Edexcel teachers, one per unit</span>
           </div>
         </div>
         <div className="hero-art" aria-label="A lesson paused at Question 6, next to page 24 of the printed Study Guide" role="img">
@@ -528,16 +527,13 @@ export default class App extends Core {
       </div>
     </section>
 
-    <HowItWorks />
-
     <section className="sec band">
-      <div className="row between"><div className="stack" style={S(`gap: 6px`)}><h2 className="h2">Choose your year.</h2><p className="muted">Each year has its own courses, Study Guides, worksheets, homework and exams.</p></div><button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ view: 'sections', secMode: 'track' })}>Browse by university track</button></div>
+      <div className="row between"><h2 className="h2">Choose your year.</h2><button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ view: 'sections', secMode: 'track' })}>Browse by university track</button></div>
       <div className="g4 yrs">
         {(years || []).map((y, _i) => <React.Fragment key={_i}>
           <button type="button" className="card ccard" onClick={y.go}>
             <span className="eyebrow">{y.tag}</span>
             <h3 style={S(`font-size: 26px; letter-spacing: -0.03em`)}>{y.title}</h3>
-            <p className="muted" style={S(`font-size: 14px; line-height: 1.5; flex: 1`)}>{y.short}</p>
             <span className="row between" style={S(`font-size: 13px; color: #5B6478`)}><span>{y.count}</span><span style={S(`color: ${accent}; font-weight: 500`)}>Open <Icon name="next" size={14} className="flip" /></span></span>
           </button>
         </React.Fragment>)}
@@ -561,7 +557,7 @@ export default class App extends Core {
     <TeachersSection app={this} />
 
     <section className="sec band">
-      <div className="row between"><div className="stack" style={S(`gap: 6px`)}><h2 className="h2">Bundles.</h2><p className="muted">Already own a unit? Its price comes off the bundle.</p></div><button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ view: 'bundles' })}>All bundles</button></div>
+      <div className="row between"><h2 className="h2">Bundles.</h2><button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ view: 'bundles' })}>All bundles</button></div>
       <div className="g3">
         {(homeBundles || []).map((b, _i) => <React.Fragment key={_i}>
           <button type="button" className="card ccard" onClick={b.open}>
