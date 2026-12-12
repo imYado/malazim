@@ -1,0 +1,381 @@
+import React from 'react';
+
+export const mmss = (x) => {
+  x = Math.max(0, Math.floor(x || 0));
+  return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
+};
+const parseT = (str) => {
+  const p = String(str).trim().split(':').map(Number);
+  if (p.some(isNaN)) return null;
+  return p.length === 2 ? p[0] * 60 + p[1] : p[0];
+};
+const L = 'ABCD';
+
+export const P1_LESSONS = [
+  ['Algebraic expressions', 540, 'pp.4–8'], ['Quadratics', 600, 'pp.9–13'], ['Equations and inequalities', 660, 'pp.14–18'],
+  ['Sketching curves', 480, 'pp.19–21'], ['Differentiating xⁿ', 570, 'pp.22–26'], ['Integration', 720, 'pp.27–32']
+];
+
+export function lessonsFor(app, cid) {
+  if (cid === 'p1') return P1_LESSONS.map(([title, dur, pages]) => ({ title, dur, pages }));
+  const c = app.data().courses.find((x) => x.id === cid);
+  return (c ? c.topics : []).slice(0, 8).map((title, i) => ({ title, dur: 540 + (i % 3) * 60, pages: 'Chapter ' + (i + 1) }));
+}
+
+export const DEFAULT_CUES = {
+  'p1-1': [{ t: 180, page: 11, qn: 3, prompt: 'Solve x² − 5x + 6 = 0.', opts: ['x = 2 or x = 3', 'x = −2 or x = −3', 'x = 1 or x = 6', 'x = −1 or x = 6'], correct: 0, expl: 'Factorise: (x − 2)(x − 3) = 0, so x = 2 or x = 3.' }],
+  'p1-4': [{ t: 252, page: 24, qn: 6, prompt: 'Given y = 3x⁴ − 2x² + 5, find dy/dx.', opts: ['12x³ − 4x', '12x³ − 4x + 5', '3x³ − 2x', '12x⁴ − 4x²'], correct: 0, expl: 'Multiply by the power, then lower the power by one: 3 × 4x³ = 12x³ and −2 × 2x = −4x. The constant 5 differentiates to 0.' }],
+  'p1-5': [{ t: 400, page: 31, qn: 4, prompt: 'Find ∫ 6x² dx.', opts: ['2x³ + c', '12x + c', '3x³ + c', '2x³'], correct: 0, expl: 'Raise the power by one and divide by the new power: 6x³ ÷ 3 = 2x³. Don’t forget + c.' }]
+};
+
+/* ---------------- Course player ---------------- */
+export class CoursePlayer extends React.Component {
+  constructor(p) { super(p); this.vid = React.createRef(); }
+  render() {
+    const { app, cid, free, only } = this.props;
+    const s = app.state;
+    const lessons = lessonsFor(app, cid);
+    const idx = only != null ? only : free ? 4 : Math.min(s.lessonSel[cid] ?? 0, lessons.length - 1);
+    const L0 = lessons[idx] || { title: '', dur: 600 };
+    const key = cid + '-' + idx;
+    const t = s.pos[key] || 0;
+    const cues = (s.cues[key] || []).slice().sort((a, b) => a.t - b.t);
+    const url = s.vurl[key];
+    const playing = s.playing && s.playKey === key;
+    const ac = s.activeCue && s.activeCue.key === key ? cues[s.activeCue.i] : null;
+    const set = (o) => app.setState(o);
+    const seek = (nt) => {
+      nt = Math.max(0, Math.min(L0.dur, nt));
+      if (this.vid.current) this.vid.current.currentTime = nt;
+      set({ pos: Object.assign({}, s.pos, { [key]: nt }) });
+    };
+    const toggle = () => {
+      if (ac) return;
+      if (url && this.vid.current) { if (this.vid.current.paused) this.vid.current.play(); else this.vid.current.pause(); return; }
+      set({ playing: !playing, playKey: key, pos: Object.assign({}, s.pos, { [key]: t >= L0.dur ? 0 : t }), lastWatch: { cid, idx } });
+    };
+    const onTime = (e) => {
+      const v = e.currentTarget; const nt = v.currentTime; const prev = s.pos[key] || 0;
+      const hit = cues.findIndex((c, i) => !s.cueDone[key + '#' + i] && c.t > prev && c.t <= nt + 0.01);
+      const o = { pos: Object.assign({}, app.state.pos, { [key]: nt }), lastWatch: { cid, idx } };
+      if (hit >= 0) { v.pause(); o.activeCue = { key, i: hit }; o.cuePick = null; o.cueChecked = false; }
+      set(o);
+    };
+    const pick = (i) => { if (!s.cueChecked) set({ cuePick: i }); };
+    const resume = () => {
+      set({ cueDone: Object.assign({}, s.cueDone, { [key + '#' + s.activeCue.i]: true }), activeCue: null, playing: !url, playKey: key });
+      if (url && this.vid.current) this.vid.current.play();
+    };
+    const pct = Math.min(100, (t / L0.dur) * 100);
+    const caption = ac ? `“Pause here: go to page ${ac.page} in the Study Guide and solve Question ${ac.qn}.”`
+      : playing ? `${app.data().courses.find((c) => c.id === cid)?.teacher || 'Your teacher'} is explaining ${L0.title.toLowerCase()}…` : 'Press play to start the lesson.';
+
+    return (
+      <div className="player-grid">
+        <div className="stack" style={{ gap: 14 }}>
+          {url ? (
+            <video ref={this.vid} src={url} controls playsInline onTimeUpdate={onTime} style={{ width: '100%', aspectRatio: '16 / 9', borderRadius: 16, background: '#0B1430' }} />
+          ) : (
+            <div onClick={toggle} style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 16, background: '#0B1430', color: '#fff', padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer', overflow: 'hidden' }}>
+              <div className="row between"><span style={{ fontSize: 13, color: '#A3A3A3' }}>Lesson {idx + 1} · {L0.title}</span><span className="chip" style={{ background: 'rgba(255,255,255,.14)', color: '#fff' }}>{ac ? 'Paused · question' : playing ? 'Playing' : 'Paused'}</span></div>
+              <div style={{ textAlign: 'center' }}><p style={{ fontFamily: 'Archivo, Arial, sans-serif', fontWeight: 800, fontSize: 'clamp(20px, 3.4vw, 34px)', letterSpacing: '-0.02em' }}>{L0.title}</p><p style={{ color: '#A3A3A3', fontSize: 14, marginTop: 6 }}>Study Guide {L0.pages}</p></div>
+              <p style={{ alignSelf: 'center', textAlign: 'center', fontSize: 14, lineHeight: 1.45, background: 'rgba(0,0,0,.55)', padding: '8px 12px', borderRadius: 8, maxWidth: 560 }}>{caption}</p>
+            </div>
+          )}
+          {!url && (
+            <div className="card" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <button type="button" className="btn btn-sm btn-d" aria-label={playing ? 'Pause' : 'Play'} onClick={toggle} style={{ width: 40, padding: 0 }}>
+                {playing ? <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1" /><rect x="14" y="4" width="5" height="16" rx="1" /></svg>
+                  : <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>}
+              </button>
+              <button type="button" className="btn btn-sm btn-g hide-s" onClick={() => seek(t - 10)} aria-label="Back 10 seconds">−10s</button>
+              <div role="slider" aria-label="Seek" aria-valuemin={0} aria-valuemax={L0.dur} aria-valuenow={Math.round(t)} tabIndex={0}
+                onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); seek(((e.clientX - r.left) / r.width) * L0.dur); }}
+                onKeyDown={(e) => { if (e.key === 'ArrowRight') seek(t + 5); if (e.key === 'ArrowLeft') seek(t - 5); }}
+                style={{ flex: 1, position: 'relative', height: 20, display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+                <div className="bar" style={{ width: '100%' }}><div style={{ width: pct + '%' }} /></div>
+                {cues.map((c, i) => <span key={i} title={'Question at ' + mmss(c.t)} className="cue-dot" style={{ left: (c.t / L0.dur) * 100 + '%', background: s.cueDone[key + '#' + i] ? '#A3A3A3' : 'var(--accent)' }} />)}
+              </div>
+              <span className="mono muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{mmss(t)} / {mmss(L0.dur)}</span>
+              <button type="button" className="btn btn-sm btn-g" onClick={() => set({ bms: s.bms.concat([`L${idx + 1} ${mmss(t)}`]) })} aria-label="Bookmark">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
+              </button>
+            </div>
+          )}
+          <p className="muted" style={{ fontSize: 13 }}>
+            {cues.length ? `${cues.length} question${cues.length > 1 ? 's' : ''} in this lesson — the video pauses at each one. ` : 'No in-video questions in this lesson yet. '}
+            {url ? '' : 'Demo playback runs at 4× speed. '}Your position is saved.{s.bms.length ? ' Bookmarks: ' + s.bms.join(', ') : ''}
+          </p>
+          {ac && (
+            <div className="card pad stack" style={{ gap: 12, borderColor: 'var(--accent)' }}>
+              <span className="eyebrow" style={{ color: 'var(--accent)' }}>Video paused · Study Guide p.{ac.page} · Q{ac.qn}</span>
+              <p>Work it out in your Study Guide, then choose your answer. {ac.prompt}</p>
+              <div className="stack" style={{ gap: 8 }}>
+                {ac.opts.map((o, i) => {
+                  let cls = 'opt';
+                  if (s.cueChecked) cls = i === ac.correct ? 'opt right' : s.cuePick === i ? 'opt wrong' : 'opt';
+                  else if (s.cuePick === i) cls = 'opt sel';
+                  return <button key={i} type="button" className={cls} onClick={() => pick(i)}><span className="letter">{L[i]}</span>{o}</button>;
+                })}
+              </div>
+              {s.cueChecked && <div style={{ background: '#F1F6FC', borderRadius: 12, padding: 14, fontSize: 14, lineHeight: 1.55 }}><b style={{ fontWeight: 500 }}>{s.cuePick === ac.correct ? 'Correct.' : `Not quite — the answer is ${L[ac.correct]}.`}</b> {ac.expl}</div>}
+              <div className="row">
+                <button type="button" className="btn btn-d" disabled={s.cuePick == null || s.cueChecked} onClick={() => set({ cueChecked: true })}>Check answer</button>
+                {s.cueChecked && <button type="button" className="btn btn-p" onClick={resume}>Resume video</button>}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {only == null && (
+          <div className="card" style={{ padding: 8 }}>
+            <div className="row between" style={{ padding: '10px 10px 8px' }}><h3 className="h3" style={{ fontSize: 17 }}>Lessons</h3><span className="muted" style={{ fontSize: 13 }}>{lessons.length} videos</span></div>
+            {lessons.map((l, i) => {
+              const k = cid + '-' + i; const p = s.pos[k] || 0; const locked = free && i !== 4;
+              const nq = (s.cues[k] || []).length;
+              const status = locked ? 'Buy to unlock' : p >= l.dur - 2 ? 'Watched' : p > 0 ? 'At ' + mmss(p) : mmss(l.dur);
+              return (
+                <button key={i} type="button" className={'lesson-item' + (i === idx ? ' on' : '')} disabled={locked}
+                  onClick={() => set({ lessonSel: Object.assign({}, s.lessonSel, { [cid]: i }), playing: false, activeCue: null })}
+                  style={{ opacity: locked ? 0.45 : 1, cursor: locked ? 'default' : 'pointer' }}>
+                  <span className="chip" style={{ minWidth: 30, justifyContent: 'center', background: i === idx ? 'var(--accent)' : undefined, color: i === idx ? '#fff' : undefined }}>{i + 1}</span>
+                  <span className="stack" style={{ gap: 2, minWidth: 0, flex: 1 }}>
+                    <span style={{ fontWeight: 500, fontSize: 15 }}>{l.title}</span>
+                    <span className="muted" style={{ fontSize: 12.5 }}>{status}{nq ? ` · ${nq} question${nq > 1 ? 's' : ''}` : ''}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
+}
+
+/* ---------------- Teacher: in-video question editor ---------------- */
+export function LessonEditor({ app }) {
+  const s = app.state;
+  const set = (o) => app.setState(o);
+  const ec = s.edCid || 'p1';
+  const lessons = lessonsFor(app, ec);
+  const ei = Math.min(s.edIdx ?? 4, lessons.length - 1);
+  const key = ec + '-' + ei;
+  const cues = (s.cues[key] || []).map((c, i) => Object.assign({ i }, c)).sort((a, b) => a.t - b.t);
+  const d = s.cueDraft;
+  const upd = (o) => set({ cueDraft: Object.assign({}, s.cueDraft, o) });
+  const add = () => {
+    const t = parseT(d.time);
+    if (t == null || !d.prompt.trim() || d.opts.some((o) => !o.trim())) { set({ edMsg: 'Fill in the time (mm:ss), the question and all four options.' }); return; }
+    if (t > lessons[ei].dur) { set({ edMsg: 'That time is after the end of the lesson (' + mmss(lessons[ei].dur) + ').' }); return; }
+    const cue = { t, page: d.page || '—', qn: d.qn || '—', prompt: d.prompt.trim(), opts: d.opts.map((o) => o.trim()), correct: Number(d.correct), expl: d.expl.trim() };
+    set({ cues: Object.assign({}, s.cues, { [key]: (s.cues[key] || []).concat([cue]) }), edMsg: 'Question added at ' + mmss(t) + '. Students will see it the next time they watch.', cueDraft: Object.assign({}, d, { prompt: '', opts: ['', '', '', ''], expl: '' }) });
+  };
+  const del = (i) => set({ cues: Object.assign({}, s.cues, { [key]: (s.cues[key] || []).filter((_, j) => j !== i) }) });
+  const courses = app.data().courses.filter((c) => ['p1', 'p3'].includes(c.id));
+  return (
+    <div className="stack" style={{ gap: 16 }}>
+      <div className="card pad stack" style={{ gap: 14 }}>
+        <div className="g2">
+          <label className="lbl">Course<select className="inp" value={ec} onChange={(e) => set({ edCid: e.target.value, edIdx: 0 })}>{courses.map((c) => <option key={c.id} value={c.id}>{c.short} · {c.title}</option>)}</select></label>
+          <label className="lbl">Lesson<select className="inp" value={ei} onChange={(e) => set({ edIdx: Number(e.target.value) })}>{lessons.map((l, i) => <option key={i} value={i}>Lesson {i + 1} · {l.title} ({mmss(l.dur)})</option>)}</select></label>
+        </div>
+        <div className="g2">
+          <label className="lbl">Video link (MP4 or HLS)<input className="inp" placeholder="https://…/lesson.mp4" value={s.vurl[key] && !s.vurl[key].startsWith('blob:') ? s.vurl[key] : ''} onChange={(e) => set({ vurl: Object.assign({}, s.vurl, { [key]: e.target.value }) })} /></label>
+          <label className="lbl">…or upload a video to test<input className="inp" type="file" accept="video/*" style={{ padding: '9px 12px' }} onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) set({ vurl: Object.assign({}, s.vurl, { [key]: URL.createObjectURL(f) }) }); }} /></label>
+        </div>
+        <p className="muted" style={{ fontSize: 13 }}>Without a video the demo player is used. Uploaded files play in this browser only — connect video hosting to publish them.</p>
+      </div>
+
+      <div className="split">
+        <div className="card pad stack" style={{ gap: 12 }}>
+          <h3 className="h3">Add a question</h3>
+          <div className="g3">
+            <label className="lbl">Pause at (mm:ss)<input className="inp" value={d.time} onChange={(e) => upd({ time: e.target.value })} placeholder="04:12" /></label>
+            <label className="lbl">Study Guide page<input className="inp" value={d.page} onChange={(e) => upd({ page: e.target.value })} /></label>
+            <label className="lbl">Question no.<input className="inp" value={d.qn} onChange={(e) => upd({ qn: e.target.value })} /></label>
+          </div>
+          <label className="lbl">Question<textarea className="inp" style={{ minHeight: 70 }} value={d.prompt} onChange={(e) => upd({ prompt: e.target.value })} placeholder="e.g. Find dy/dx when y = 2x³ + x" /></label>
+          <div className="g2">
+            {d.opts.map((o, i) => <label key={i} className="lbl">Option {L[i]}<input className="inp" value={o} onChange={(e) => { const opts = d.opts.slice(); opts[i] = e.target.value; upd({ opts }); }} /></label>)}
+          </div>
+          <label className="lbl">Correct answer<select className="inp" value={d.correct} onChange={(e) => upd({ correct: e.target.value })}>{[0, 1, 2, 3].map((i) => <option key={i} value={i}>{L[i]}</option>)}</select></label>
+          <label className="lbl">Explanation shown after answering<textarea className="inp" style={{ minHeight: 70 }} value={d.expl} onChange={(e) => upd({ expl: e.target.value })} /></label>
+          <div className="row"><button type="button" className="btn btn-p" onClick={add}>Add question</button><span className="muted" style={{ fontSize: 13 }}>{s.edMsg}</span></div>
+        </div>
+        <div className="stack" style={{ gap: 12 }}>
+          <div className="card list">
+            <div className="li" style={{ padding: '14px 18px' }}><h3 className="h3" style={{ fontSize: 17 }}>Questions in this lesson</h3><span className="chip">{cues.length}</span></div>
+            {cues.length === 0 && <div className="li muted" style={{ fontSize: 14 }}>None yet.</div>}
+            {cues.map((c) => (
+              <div key={c.i} className="li" style={{ padding: '14px 18px', alignItems: 'flex-start' }}>
+                <div className="stack" style={{ gap: 3, minWidth: 0, flex: '1 1 180px' }}><span style={{ fontWeight: 500 }}>{mmss(c.t)} · p.{c.page} Q{c.qn}</span><span className="muted" style={{ fontSize: 13 }}>{c.prompt}</span></div>
+                <button type="button" className="btn btn-sm btn-g" onClick={() => del(c.i)}>Delete</button>
+              </div>
+            ))}
+          </div>
+          <div className="card pad stack" style={{ gap: 10 }}>
+            <span className="eyebrow">Preview as a student</span>
+            <CoursePlayer app={app} cid={ec} only={ei} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Teams-style class space ---------------- */
+const ini = (n) => n.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+export function ClassSpace({ app }) {
+  const s = app.state;
+  const set = (o) => app.setState(o);
+  const all = app.data().courses;
+  const teacher = s.role === 'teacher';
+  const teamIds = teacher ? ['p1', 'p3'] : Object.keys(s.owned);
+  const me = teacher ? { who: 'Omar Khalil', role: 'teacher' } : { who: 'Demo Student', role: 'student' };
+  if (!teamIds.length) {
+    return (
+      <section className="sec" style={{ paddingTop: 40 }}>
+        <h1 className="h1" style={{ fontSize: 40 }}>Class</h1>
+        <div className="card pad stack" style={{ gap: 12, alignItems: 'flex-start' }}><h3 className="h3">Your class spaces appear when you join a course.</h3><p className="muted">Each course has a space with your teacher for posts, homework and exams.</p><button type="button" className="btn btn-p" onClick={() => set({ view: 'courses' })}>Find your course</button></div>
+      </section>
+    );
+  }
+  const cid = teamIds.includes(s.classCid) ? s.classCid : teamIds[0];
+  const c = all.find((x) => x.id === cid);
+  const tab = s.classTab || 'posts';
+  const posts = s.posts[cid] || [{ id: 'w-' + cid, who: c.teacher, role: 'teacher', time: 'Pinned', text: `Welcome to ${c.short}. Use this space to ask questions, find homework and see upcoming exams.`, replies: [] }];
+  const savePosts = (list) => set({ posts: Object.assign({}, s.posts, { [cid]: list }) });
+  const post = () => { const txt = (s.postDraft || '').trim(); if (!txt) return; savePosts([{ id: Date.now(), who: me.who, role: me.role, time: 'Just now', text: txt, replies: [] }].concat(posts)); set({ postDraft: '' }); };
+  const reply = (pid) => { const txt = (s.replyDraft[pid] || '').trim(); if (!txt) return; savePosts(posts.map((p) => p.id === pid ? Object.assign({}, p, { replies: p.replies.concat([{ who: me.who, role: me.role, time: 'Just now', text: txt }]) }) : p)); set({ replyDraft: Object.assign({}, s.replyDraft, { [pid]: '' }) }); };
+  const hw = s.hw.filter((h) => (h.course || 'p1') === cid);
+  const exams = (s.exams[cid] || []);
+  const stLabel = { due: ['Due', 'chip a'], submitted: ['Turned in', 'chip'], returned: ['Returned', 'chip o'], marked: ['Marked', 'chip d'] };
+  const nd = s.classHw;
+  const addHw = () => {
+    if (!nd.title.trim()) return;
+    const h = { id: 'hw' + Date.now(), course: cid, title: nd.title.trim(), due: nd.due, lesson: nd.lesson, page: 'Study Guide ' + nd.page, status: 'due', answer: '', files: [], mark: '', fb: '' };
+    set({ hw: [h].concat(s.hw), posts: Object.assign({}, s.posts, { [cid]: [{ id: Date.now(), who: me.who, role: 'teacher', time: 'Just now', text: `New assignment: ${h.title} — due ${h.due}. ${h.page}.`, replies: [], kind: 'Assignment' }].concat(posts) }), classMsg: 'Assignment posted.' });
+  };
+  const ne = s.classExam;
+  const addExam = () => {
+    if (!ne.title.trim()) return;
+    set({ exams: Object.assign({}, s.exams, { [cid]: exams.concat([{ title: ne.title.trim(), when: ne.when, mins: ne.mins }]) }), posts: Object.assign({}, s.posts, { [cid]: [{ id: Date.now(), who: me.who, role: 'teacher', time: 'Just now', text: `Exam scheduled: ${ne.title} — ${ne.when}, ${ne.mins} minutes, online.`, replies: [], kind: 'Exam' }].concat(posts) }), classMsg: 'Exam scheduled.' });
+  };
+  const Avatar = ({ n, role }) => <span className="avatar" style={role === 'teacher' ? { background: 'var(--accent)', color: '#fff' } : undefined}>{ini(n)}</span>;
+  const tabs = [['posts', 'Posts'], ['assignments', 'Assignments'], ['exams', 'Exams'], ['members', 'Members']];
+  return (
+    <section className="sec" style={{ paddingTop: 36 }}>
+      <div className="stack" style={{ gap: 6 }}><h1 className="h1" style={{ fontSize: 40 }}>Your class spaces</h1></div>
+      <div className="teams">
+        <div className="rail" role="tablist" aria-label="Courses">
+          {teamIds.map((id) => { const x = all.find((y) => y.id === id); return (
+            <button key={id} type="button" role="tab" className={id === cid ? 'on' : ''} onClick={() => set({ classCid: id })}>
+              <span className="avatar">{x.short.slice(0, 3)}</span><span className="stack" style={{ gap: 1, minWidth: 0 }}><span style={{ fontWeight: 500, fontSize: 14, whiteSpace: 'nowrap' }}>{x.title}</span><span className="muted" style={{ fontSize: 12 }}>{x.teacher}</span></span>
+            </button>); })}
+        </div>
+        <div className="stack" style={{ gap: 16, minWidth: 0 }}>
+          <div className="card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="row between"><div className="stack" style={{ gap: 2 }}><h2 className="h3" style={{ fontSize: 22 }}>{c.title}</h2><span className="muted" style={{ fontSize: 13 }}>{c.code} · {c.teacher}</span></div><button type="button" className="btn btn-sm btn-w" onClick={() => set({ role: 'student', view: 'course', cid, ctab: 'lessons' })} style={{ display: teacher ? 'none' : undefined }}>Open lessons</button></div>
+            <div className="seg" role="tablist" aria-label="Channel">{tabs.map(([k, l]) => <button key={k} type="button" role="tab" className={tab === k ? 'on' : ''} onClick={() => set({ classTab: k, classMsg: '' })}>{l}</button>)}</div>
+          </div>
+
+          {tab === 'posts' && (
+            <>
+              <div className="card pad stack" style={{ gap: 10 }}>
+                <textarea className="inp" style={{ minHeight: 80 }} aria-label="New post" placeholder={teacher ? 'Post an announcement to the class' : 'Ask your teacher or class a question'} value={s.postDraft} onChange={(e) => set({ postDraft: e.target.value })} />
+                <div className="row between"><span className="muted" style={{ fontSize: 13 }}>Posting as {me.who}</span><button type="button" className="btn btn-p btn-sm" onClick={post}>Post</button></div>
+              </div>
+              <div className="card list">
+                {posts.map((p) => (
+                  <div key={p.id} className="post">
+                    <Avatar n={p.who} role={p.role} />
+                    <div className="stack" style={{ gap: 6, minWidth: 0, flex: 1 }}>
+                      <div className="row" style={{ gap: 8 }}><b style={{ fontWeight: 500 }}>{p.who}</b>{p.role === 'teacher' && <span className="chip a">Teacher</span>}{p.kind && <span className="chip">{p.kind}</span>}<span className="muted" style={{ fontSize: 12.5 }}>{p.time}</span></div>
+                      <p style={{ lineHeight: 1.55 }}>{p.text}</p>
+                      {p.replies.map((r, i) => (
+                        <div key={i} style={{ display: 'flex', gap: 10, padding: '10px 12px', background: '#F1F6FC', borderRadius: 12 }}>
+                          <Avatar n={r.who} role={r.role} />
+                          <div className="stack" style={{ gap: 2, minWidth: 0 }}><span style={{ fontSize: 13 }}><b style={{ fontWeight: 500 }}>{r.who}</b> <span className="muted">· {r.time}</span></span><span style={{ fontSize: 14, lineHeight: 1.5 }}>{r.text}</span></div>
+                        </div>
+                      ))}
+                      <div className="field" style={{ height: 40 }}><input aria-label="Reply" placeholder="Reply" value={s.replyDraft[p.id] || ''} onChange={(e) => set({ replyDraft: Object.assign({}, s.replyDraft, { [p.id]: e.target.value }) })} onKeyDown={(e) => { if (e.key === 'Enter') reply(p.id); }} /><button type="button" className="btn btn-sm btn-g" style={{ height: 30 }} onClick={() => reply(p.id)}>Send</button></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {tab === 'assignments' && (
+            <>
+              {teacher && (
+                <div className="card pad stack" style={{ gap: 12 }}>
+                  <h3 className="h3">New assignment</h3>
+                  <label className="lbl">Title<input className="inp" value={nd.title} onChange={(e) => set({ classHw: Object.assign({}, nd, { title: e.target.value }) })} /></label>
+                  <div className="g3">
+                    <label className="lbl">Due<input className="inp" type="date" value={nd.due} onChange={(e) => set({ classHw: Object.assign({}, nd, { due: e.target.value }) })} /></label>
+                    <label className="lbl">Study Guide page<input className="inp" value={nd.page} onChange={(e) => set({ classHw: Object.assign({}, nd, { page: e.target.value }) })} /></label>
+                    <label className="lbl">Lesson<select className="inp" value={nd.lesson} onChange={(e) => set({ classHw: Object.assign({}, nd, { lesson: e.target.value }) })}>{lessonsFor(app, cid).map((l, i) => <option key={i}>{`Lesson ${i + 1} · ${l.title}`}</option>)}</select></label>
+                  </div>
+                  <div className="row"><button type="button" className="btn btn-p" onClick={addHw}>Assign to class</button><span className="muted" style={{ fontSize: 13 }}>{s.classMsg}</span></div>
+                </div>
+              )}
+              <div className="card list">
+                {hw.length === 0 && <div className="li muted">No assignments yet.</div>}
+                {hw.map((h) => (
+                  <div key={h.id} className="li">
+                    <div className="stack" style={{ gap: 3, minWidth: 0, flex: '1 1 220px' }}><span style={{ fontWeight: 500 }}>{h.title}</span><span className="muted" style={{ fontSize: 13 }}>Due {h.due} · {h.page}</span></div>
+                    <div className="row" style={{ gap: 8 }}>
+                      <span className={stLabel[h.status][1]}>{h.status === 'marked' ? `Marked ${h.mark}/10` : teacher && h.status === 'submitted' ? 'To mark' : stLabel[h.status][0]}</span>
+                      <button type="button" className="btn btn-sm btn-w" onClick={() => teacher ? set({ view: 'teacher', tTab: 'subs', rev: h.status === 'submitted' ? h.id : null }) : set({ view: 'course', cid, ctab: 'homework', hwOpen: h.id })}>{teacher ? (h.status === 'submitted' ? 'Mark' : 'View') : (h.status === 'due' || h.status === 'returned' ? 'Turn in' : 'Open')}</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {tab === 'exams' && (
+            <>
+              {teacher && (
+                <div className="card pad stack" style={{ gap: 12 }}>
+                  <h3 className="h3">Schedule an online exam</h3>
+                  <div className="g3">
+                    <label className="lbl">Title<input className="inp" value={ne.title} onChange={(e) => set({ classExam: Object.assign({}, ne, { title: e.target.value }) })} /></label>
+                    <label className="lbl">Opens<input className="inp" type="datetime-local" value={ne.when} onChange={(e) => set({ classExam: Object.assign({}, ne, { when: e.target.value }) })} /></label>
+                    <label className="lbl">Minutes<input className="inp" type="number" min="5" value={ne.mins} onChange={(e) => set({ classExam: Object.assign({}, ne, { mins: e.target.value }) })} /></label>
+                  </div>
+                  <div className="row"><button type="button" className="btn btn-p" onClick={addExam}>Schedule</button><span className="muted" style={{ fontSize: 13 }}>{s.classMsg}</span></div>
+                </div>
+              )}
+              <div className="card list">
+                {cid === 'p1' && (
+                  <div className="li">
+                    <div className="stack" style={{ gap: 3, flex: '1 1 220px' }}><span style={{ fontWeight: 500 }}>Chapter test · Differentiation &amp; Integration</span><span className="muted" style={{ fontSize: 13 }}>Open now · 20 minutes · online</span></div>
+                    <div className="row" style={{ gap: 8 }}>
+                      <span className={s.exStatus === 'marked' ? 'chip d' : 'chip a'}>{{ ready: 'Open', running: 'In progress', submitted: teacher ? 'To mark' : 'Submitted', marked: 'Marked' }[s.exStatus]}</span>
+                      <button type="button" className="btn btn-sm btn-w" onClick={() => teacher ? set({ view: 'teacher', tTab: 'subs', rev: s.exStatus === 'submitted' ? 'exam' : null }) : set({ view: 'course', cid: 'p1', ctab: 'exams' })}>{teacher ? 'Review' : s.exStatus === 'ready' ? 'Start' : 'Open'}</button>
+                    </div>
+                  </div>
+                )}
+                {exams.map((x, i) => (
+                  <div key={i} className="li"><div className="stack" style={{ gap: 3 }}><span style={{ fontWeight: 500 }}>{x.title}</span><span className="muted" style={{ fontSize: 13 }}>Opens {String(x.when).replace('T', ' ')} · {x.mins} minutes · online</span></div><span className="chip o">Scheduled</span></div>
+                ))}
+                {cid !== 'p1' && exams.length === 0 && <div className="li muted">No exams scheduled yet.</div>}
+              </div>
+            </>
+          )}
+
+          {tab === 'members' && (
+            <div className="card list">
+              {[[c.teacher, 'teacher', 'Teacher'], ['Follow-up team', 'staff', 'Support'], ['Demo Student', 'student', 'Student'], ['Sample student A', 'student', 'Student'], ['Sample student B', 'student', 'Student']].map(([n, r, l]) => (
+                <div key={n} className="li"><div className="row" style={{ gap: 12 }}><Avatar n={n} role={r} /><span style={{ fontWeight: 500 }}>{n}</span></div><span className={r === 'teacher' ? 'chip a' : 'chip'}>{l}</span></div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
