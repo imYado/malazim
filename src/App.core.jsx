@@ -157,7 +157,7 @@ class Core extends React.Component {
     const isStudent = s.role === 'student';
     const enrolled = Object.keys(s.owned).length > 0;
     const navDefs = isStudent
-      ? [['Home', 'home'], ['Years', 'year'], ['Courses', 'courses'], ['Bundles', 'bundles']].concat(enrolled ? [['Class', 'class'], ['My learning', 'my']] : [])
+      ? [['Home', 'home'], ['Years', 'year'], ['Courses', 'courses'], ['Teachers', 'teachers'], ['Bundles', 'bundles'], ['Challenge', 'challenge']].concat(enrolled ? [['Class', 'class'], ['My learning', 'my']] : [])
       : s.role === 'teacher' ? [['Teacher dashboard', 'teacher'], ['Class', 'class']] : s.role === 'follow' ? [['Follow-up queue', 'follow']] : [['Admin', 'admin']];
     const viewGroup = { course: 'courses', bundle: 'bundles', checkout: 'courses', paid: 'my', lesson: 'my', tools: 'my' };
     const curNav = viewGroup[s.view] || s.view;
@@ -505,10 +505,6 @@ export default class App extends Core {
             <input type="search" aria-label="Search courses" placeholder="Subject or unit, e.g. P1" value={q} onChange={onQ} />
             <button type="submit" className="btn btn-p" style={S(`height: 44px`)}>Find your course</button>
           </form>
-          <div className="scope" role="group" aria-label="Or pick your year">{(years || []).map((y) => <button key={y.n} type="button" onClick={y.go}>{y.title}</button>)}</div>
-          <div className="row" style={S(`gap: 18px`)}>
-            <button type="button" className="btn btn-o btn-sm" onClick={openFree}><Icon name="play" size={14} fill="currentColor" />Try a free lesson</button>
-          </div>
         </div>
         <div className="hero-art" aria-label="A lesson paused at Question 6, next to page 24 of the printed Study Guide" role="img">
           <div className="hv">
@@ -564,8 +560,8 @@ export default class App extends Core {
       </div>
     </section>
 
-    <section className="sec band">
-      <div className="row between"><h2 className="h2">Choose your year.</h2><button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ view: 'sections', secMode: 'track' })}>Browse by university track</button></div>
+    <section className="sec band intro">
+      <h2 className="h2">Start with your year.</h2>
       <div className="g4 yrs">
         {(years || []).map((y, _i) => <React.Fragment key={_i}>
           <button type="button" className="card ccard" onClick={y.go}>
@@ -577,39 +573,20 @@ export default class App extends Core {
       </div>
     </section>
 
-    <section className="sec">
-      <div className="row between"><h2 className="h2">Available courses.</h2><button type="button" className="btn btn-sm btn-w" onClick={goCourses}>All courses</button></div>
-      <div className="g4 hscroll">
-        {(featured || []).map((c, _i) => <React.Fragment key={_i}>
-          <button type="button" className="card ccard" onClick={c.open}><CourseThumb c={c} />
-            {c.badge !== c.qual ? <span className={c.badgeCls} style={S(`align-self: flex-start`)}>{c.badge}</span> : null}
-            <h3 className="h3">{c.title}</h3>
-            <p className="muted" style={S(`font-size: 14px`)}>{c.qual} · {c.yearLabel}{c.tierLabel} · {c.code}</p>
-            <div className="row between" style={S(`padding-top: 12px; border-top: 1px solid #E3EAF3; font-size: 14px`)}><span className="muted">{c.teacher}</span><span style={S(`font-weight: 500`)}>{c.priceLabel}</span></div>
-          </button>
-        </React.Fragment>)}
+    <section className="sec intro intro-cta">
+      <h2 className="h1">Try a free lesson.</h2>
+      <p className="lead muted">No account needed.</p>
+      <div className="row" style={S(`justify-content: center; gap: 12px`)}>
+        <button type="button" className="btn btn-p" onClick={openFree}><Icon name="play" size={14} fill="currentColor" />Start the free lesson</button>
+        <button type="button" className="btn btn-w" onClick={() => this.setState({ view: 'teachers' })}>Meet the teachers</button>
       </div>
     </section>
-
-    <TeachersSection app={this} />
-
-    <section className="sec">
-      <div className="row between"><h2 className="h2">Bundles.</h2><button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ view: 'bundles' })}>All bundles</button></div>
-      <div className="g3">
-        {(homeBundles || []).map((b, _i) => <React.Fragment key={_i}>
-          <button type="button" className="card ccard" onClick={b.open}>
-            <span className="eyebrow">{b.tag}</span>
-            <h3 className="h3">{b.title}</h3>
-            <p className="muted" style={S(`font-size: 14px; flex: 1`)}>{b.unitsLabel}</p>
-            <div className="row between" style={S(`padding-top: 12px; border-top: 1px solid #E3EAF3`)}><span style={S(`font-weight: 500`)}>{b.priceLabel}</span><span className={b.stateCls}>{b.stateLabel}</span></div>
-          </button>
-        </React.Fragment>)}
-      </div>
-    </section>
-
-    <Challenge app={this} />
-    <FeaturesFaq app={this} />
   </> : null}
+
+  {/* ============ TEACHERS / CHALLENGE / QUESTIONS (moved off the home page) ============ */}
+  {this.state.view === 'teachers' ? <TeachersSection app={this} page /> : null}
+  {this.state.view === 'challenge' ? <Challenge app={this} page /> : null}
+  {this.state.view === 'faq' ? <FeaturesFaq app={this} page /> : null}
 
   {/* ============ YEAR ============ */}
   {(isYear) ? <>
@@ -1291,6 +1268,11 @@ export default class App extends Core {
     <div className="row between" style={S(`gap: 16px`)}>
       <div className="stack" style={S(`gap: 6px`)}>
         <span style={S(`color: #fff; font-weight: 600`)}>Questions? WhatsApp: {WHATSAPP ? <a href={'https://wa.me/' + WHATSAPP} target="_blank" rel="noopener noreferrer" style={S(`text-decoration: underline`)}>+{WHATSAPP}</a> : '[WhatsApp number]'} · [Academy address]</span>
+        <nav className="flinks" aria-label="More">
+          <button type="button" onClick={() => this.setState({ view: 'teachers' })}>Teachers</button>
+          <button type="button" onClick={() => this.setState({ view: 'challenge' })}>Weekly challenge</button>
+          <button type="button" onClick={() => this.setState({ view: 'faq' })}>Questions</button>
+        </nav>
         <span>© 2026 Malazim. Not affiliated with Pearson. Pearson Edexcel names describe the qualifications taught.</span>
       </div>
       {/* demo role switch: only while developing locally, or with ?demo in the address */}

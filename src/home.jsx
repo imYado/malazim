@@ -44,12 +44,12 @@ export function TeacherPhoto({ name, size, radius = '50%', style, bg }) {
   return <img src={'teachers/' + slug(name) + '.jpg'} alt={name} onError={() => setBroken(true)} style={Object.assign({}, box, { objectFit: 'cover', background: '#F5F0FF' })} />;
 }
 
-export function TeachersSection({ app }) {
+export function TeachersSection({ app, page }) {
   const set = (o) => app.setState(o);
-  const all = app.state.teachersAll;
+  const all = page || app.state.teachersAll;
   return (
-    <section className="sec band">
-      <h2 className="h2">Your teachers.</h2>
+    <section className={page ? 'sec page' : 'sec band'}>
+      {page ? <div className="stack" style={{ gap: 8 }}><h1 className="h1">Teachers.</h1><p className="lead muted">One teacher per unit. They teach it, and they mark it.</p></div> : <h2 className="h2">Your teachers.</h2>}
       <div className="tgrid">
         {(all ? TEACHERS : TEACHERS.slice(0, 4)).map((t) => (
           <div key={t.name} className="card tcard">
@@ -68,7 +68,7 @@ export function TeachersSection({ app }) {
           </div>
         ))}
       </div>
-      <button type="button" className="btn btn-w" style={{ alignSelf: 'center' }} onClick={() => set({ teachersAll: !all })}>{all ? 'Show fewer teachers' : `See all ${TEACHERS.length} teachers`}</button>
+      {page ? null : <button type="button" className="btn btn-w" style={{ alignSelf: 'center' }} onClick={() => set({ teachersAll: !all })}>{all ? 'Show fewer teachers' : `See all ${TEACHERS.length} teachers`}</button>}
     </section>
   );
 }
@@ -177,15 +177,15 @@ export function Modals({ app }) {
 const CHAL = { q: 'Find the gradient of y = x³ − 4x at x = 2.', opts: ['8', '4', '12', '0'], correct: 0, expl: 'dy/dx = 3x² − 4, so at x = 2 it is 12 − 4 = 8.' };
 const BOARD = [['Zainab A.', 420], ['Mustafa H.', 390], ['Noor K.', 355], ['Hassan M.', 310], ['Fatima R.', 260]];
 
-export function Challenge({ app }) {
+export function Challenge({ app, page }) {
   const s = app.state; const c = s.chal || {};
   const set = (o) => app.setState(o);
   const answered = c.pick != null;
   const mine = 240 + (c.pick === CHAL.correct ? 50 : 10);
   const rows = (answered ? BOARD.concat([['You', mine]]) : BOARD).slice().sort((a, b) => b[1] - a[1]);
   return (
-    <section className="sec band">
-      <h2 className="h2">Weekly challenge.</h2>
+    <section className={page ? 'sec page' : 'sec band'}>
+      {page ? <div className="stack" style={{ gap: 8 }}><h1 className="h1">Weekly challenge.</h1><p className="lead muted">A new question every Sunday. Right answers earn 50 points.</p></div> : <h2 className="h2">Weekly challenge.</h2>}
       <div className="split">
         <div className="card pad stack" style={{ gap: 12 }}>
           <div className="row between"><span className="chip a">P1 · Differentiation</span><span className="muted" style={{ fontSize: 13 }}>{answered ? 'New question on Sunday' : 'Ends Saturday'}</span></div>
@@ -238,12 +238,12 @@ const FAQ = [
   ['How do I contact you?', WHATSAPP ? 'Message us on WhatsApp (the number is at the bottom of every page) or visit the academy. If you already own a course, use “Ask for help” inside it and the follow-up team answers within the day.' : 'Visit the academy, or if you already own a course, use “Ask for help” inside it and the follow-up team answers within the day.']
 ];
 
-export function FeaturesFaq({ app }) {
+export function FeaturesFaq({ app, page }) {
   const s = app.state; const set = (o) => app.setState(o);
   const freeLesson = () => set(s.owned.p1 ? { view: 'course', cid: 'p1', ctab: 'lessons' } : { view: 'lesson', lessonFree: true, cid: 'p1' });
   return (
-    <section className="sec">
-      <h2 className="h2">Questions.</h2>
+    <section className={page ? 'sec page' : 'sec'}>
+      {page ? <h1 className="h1">Questions.</h1> : <h2 className="h2">Questions.</h2>}
       <Accordion items={FAQ} open={s.faqOpen} onOpen={(i) => set({ faqOpen: i })} />
       <div className="cta-band">
         <h2 className="h2" style={{ color: '#fff' }}>Try a free lesson.</h2>

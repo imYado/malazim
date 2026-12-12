@@ -324,3 +324,15 @@ html[dir=rtl] .sg{animation-name:sg-in-rtl}
 @media (max-width:640px){.hdr .btn-sm{padding:0 10px}.hide-txt{display:none}}
 .modal{font-family:'Hanken Grotesk',Arial,sans-serif;color:#16223A;font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
 html[lang=ar] .modal,html[lang=ar] .modal *{font-family:'Readex Pro',Tahoma,sans-serif!important;letter-spacing:0!important}
+
+/* ---- introductory home + moved pages ---- */
+.hero{padding-top:104px;padding-bottom:112px}
+.sec.intro{padding:96px 0}
+.sec.band.intro{padding-left:calc(50vw - 50%);padding-right:calc(50vw - 50%)}
+.intro-cta{align-items:center;text-align:center;gap:18px}
+.intro-cta .lead{margin-top:-6px}
+.sec.page{padding-top:48px;padding-bottom:72px}
+.flinks{display:flex;flex-wrap:wrap;gap:4px 18px;margin:4px 0}
+.flinks button{color:rgba(255,255,255,.85);font-size:13px;padding:2px 0}
+.flinks button:hover{color:#fff;text-decoration:underline}
+@media (max-width:640px){.hero{padding-top:44px;padding-bottom:56px}.sec.intro{padding:56px 0}}
