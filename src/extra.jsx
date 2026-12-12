@@ -11,6 +11,13 @@ const parseT = (str) => {
 };
 const L = 'ABCD';
 
+/* ---------------- Saved moments (bookmarks) ----------------
+   Stored in state.bms as { id, key, t } (key = '<course>-<lesson index>'), sorted by time when shown.
+   Saving within BM_GAP seconds of an existing one doesn't add a duplicate; the bookmark button then removes it. */
+const BM_GAP = 10;
+export const cleanBms = (bms) => (Array.isArray(bms) ? bms.filter((b) => b && typeof b === 'object' && typeof b.t === 'number') : []);
+const nearBm = (list, t) => list.find((b) => Math.abs(b.t - t) < BM_GAP);
+
 export const P1_LESSONS = [
   ['Algebraic expressions', 540, 'pp.4–8'], ['Quadratics', 600, 'pp.9–13'], ['Equations and inequalities', 660, 'pp.14–18'],
   ['Sketching curves', 480, 'pp.19–21'], ['Differentiating xⁿ', 570, 'pp.22–26'], ['Integration', 720, 'pp.27–32']
@@ -66,6 +73,19 @@ export class CoursePlayer extends React.Component {
       set({ cueDone: Object.assign({}, s.cueDone, { [key + '#' + s.activeCue.i]: true }), activeCue: null, playing: !url, playKey: key });
       if (url && this.vid.current) this.vid.current.play();
     };
+    const allBms = cleanBms(s.bms);
+    const bms = allBms.filter((b) => b.key === key).sort((a, b) => a.t - b.t);
+    const here = nearBm(bms, t);
+    const flash = (m) => { set({ bmMsg: m }); clearTimeout(this.bmT); this.bmT = setTimeout(() => app.setState({ bmMsg: '' }), 2200); };
+    const toggleBm = () => {
+      const now = Math.floor(this.vid.current ? this.vid.current.currentTime : t);
+      const hit = nearBm(bms, now);
+      if (hit) { set({ bms: allBms.filter((b) => b.id !== hit.id) }); flash('Removed ' + mmss(hit.t)); return; }
+      set({ bms: allBms.concat([{ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key, t: now }]) });
+      flash('Saved ' + mmss(now));
+    };
+    const delBm = (id) => set({ bms: allBms.filter((b) => b.id !== id) });
+    const clearBms = () => set({ bms: allBms.filter((b) => b.key !== key) });
     const pct = Math.min(100, (t / L0.dur) * 100);
     const caption = ac ? `“Pause here: go to page ${ac.page} in the Study Guide and solve Question ${ac.qn}.”`
       : playing ? `${app.data().courses.find((c) => c.id === cid)?.teacher || 'Your teacher'} is explaining ${L0.title.toLowerCase()}…` : 'Press play to start the lesson.';
@@ -94,18 +114,39 @@ export class CoursePlayer extends React.Component {
                 onKeyDown={(e) => { if (e.key === 'ArrowRight') seek(t + 5); if (e.key === 'ArrowLeft') seek(t - 5); }}
                 style={{ flex: 1, position: 'relative', height: 20, display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
                 <div className="bar" style={{ width: '100%' }}><div style={{ width: pct + '%' }} /></div>
+                {bms.map((b) => <span key={b.id} className="bm-tick" style={{ left: (b.t / L0.dur) * 100 + '%' }} aria-hidden="true" />)}
                 {cues.map((c, i) => <span key={i} title={'Question at ' + mmss(c.t)} className="cue-dot" style={{ left: (c.t / L0.dur) * 100 + '%', background: s.cueDone[key + '#' + i] ? '#A3A3A3' : 'var(--accent)' }} />)}
               </div>
               <span className="mono muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{mmss(t)} / {mmss(L0.dur)}</span>
-              <button type="button" className="btn btn-sm btn-g" onClick={() => set({ bms: s.bms.concat([`L${idx + 1} ${mmss(t)}`]) })} aria-label="Bookmark">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
+              <button type="button" className={'btn btn-sm ' + (here ? 'btn-bm-on' : 'btn-g')} onClick={toggleBm} aria-pressed={!!here} aria-label={here ? 'Remove saved moment' : 'Save this moment'} title={here ? 'Remove saved moment' : 'Save this moment'}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill={here ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
               </button>
             </div>
           )}
           <p className="muted" style={{ fontSize: 13 }}>
             {cues.length ? `${cues.length} question${cues.length > 1 ? 's' : ''} in this lesson — the video pauses at each one. ` : 'No in-video questions in this lesson yet. '}
-            {url ? '' : 'Demo playback runs at 4× speed. '}Your position is saved.{s.bms.length ? ' Bookmarks: ' + s.bms.join(', ') : ''}
+            {url ? '' : 'Demo playback runs at 4× speed. '}Your position is saved.
           </p>
+          <div className="card bm-card">
+            <div className="row between" style={{ gap: 8 }}>
+              <h3 className="h3" style={{ fontSize: 16 }}>Saved moments{bms.length ? <span className="muted" style={{ fontWeight: 400 }}> · {bms.length}</span> : null}</h3>
+              <div className="row" style={{ gap: 6 }}>
+                {s.bmMsg ? <span role="status" className="muted" style={{ fontSize: 13 }}>{s.bmMsg}</span> : null}
+                {url ? <button type="button" className={'btn btn-sm ' + (here ? 'btn-bm-on' : 'btn-g')} onClick={toggleBm}>{here ? 'Remove' : 'Save this moment'}</button> : null}
+                {bms.length > 1 ? <button type="button" className="btn btn-sm btn-g" onClick={clearBms}>Clear all</button> : null}
+              </div>
+            </div>
+            {bms.length ? (
+              <ul className="bm-list">
+                {bms.map((b) => (
+                  <li key={b.id} className={here && here.id === b.id ? 'on' : ''}>
+                    <button type="button" className="bm-go" onClick={() => seek(b.t)} aria-label={'Go to ' + mmss(b.t)}><span className="mono">{mmss(b.t)}</span></button>
+                    <button type="button" className="bm-x" onClick={() => delBm(b.id)} aria-label={'Delete ' + mmss(b.t)}>×</button>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="muted" style={{ fontSize: 13 }}>Tap the bookmark button to save a moment. Tap it again near that moment to remove it.</p>}
+          </div>
           {ac && (
             <div className="card pad stack" style={{ gap: 12, borderColor: 'var(--accent)' }}>
               <span className="eyebrow" style={{ color: 'var(--accent)' }}>Video paused · Study Guide p.{ac.page} · Q{ac.qn}</span>

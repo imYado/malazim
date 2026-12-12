@@ -358,3 +358,17 @@ html[lang=ar] .modal,html[lang=ar] .modal *{font-family:'Readex Pro',Tahoma,sans
 @media (max-width:640px){.hv-cap{font-size:13px;bottom:28px;inset-inline:16px}}
 html[dir=rtl] .hv-photo .stick{transform:scaleX(-1)}
 html[dir=rtl] .hv-photo .stick-check{transform:scaleX(-1);transform-box:fill-box;transform-origin:center}
+
+/* ---- saved moments ---- */
+.bm-tick{position:absolute;top:2px;width:3px;height:16px;border-radius:2px;background:var(--coral);transform:translateX(-50%);pointer-events:none}
+.btn-bm-on{background:var(--coral);color:#fff}
+.btn-bm-on:hover{background:#A9470C}
+.bm-card{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.bm-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.bm-list li{display:inline-flex;align-items:center;border:1px solid #E3EAF3;border-radius:999px;background:#fff;overflow:hidden}
+.bm-list li.on{border-color:var(--coral)}
+.bm-go{padding:6px 4px 6px 12px;font-size:13px;font-weight:500;color:#16223A}
+.bm-go:hover{color:var(--accent)}
+.bm-x{width:28px;height:30px;font-size:17px;line-height:1;color:#5B6478}
+.bm-x:hover{color:var(--bad)}
+html[dir=rtl] .bm-go{padding:6px 12px 6px 4px}
