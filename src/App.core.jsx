@@ -2,6 +2,7 @@ import React from 'react';
 import { S } from './style.js';
 import { CoursePlayer, LessonEditor, ClassSpace, DEFAULT_CUES } from './extra.jsx';
 import { setLang, getLang } from './i18n.js';
+import { AuthButton } from './auth.jsx';
 import { HowItWorks, WHATSAPP, Icon, TeacherPhoto, TeachersSection, Challenge, FeaturesFaq, Modals, TEACHERS, CourseThumb } from './home.jsx';
 
 class Core extends React.Component {
@@ -484,6 +485,7 @@ export default class App extends Core {
         <button type="button" className="btn btn-sm btn-g" data-noi18n onClick={() => { setLang(getLang() === 'ar' ? 'en' : 'ar'); this.forceUpdate(); }} aria-label={getLang() === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'} style={S(`font-family: 'Readex Pro', sans-serif; font-weight: 600`)}>{getLang() === 'ar' ? 'English' : 'عربي'}</button>
         <button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ modal: 'code', codeMsg: '', codeOk: false })}>Activate code</button>
         <button type="button" className="btn btn-sm btn-g hide-s" aria-label="Search courses" onClick={goCourses} style={S(`color: #5B6478`)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span className="dsearch">Search</span></button>
+        <AuthButton />
         {Object.keys(this.state.owned).length ? <button type="button" className="hide-s" aria-label="My account" onClick={goMy} style={S(`width: 34px; height: 34px; border-radius: 50%; background: #16223A; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500`)}>DS</button> : null}
       </div>
     </div>
@@ -497,7 +499,6 @@ export default class App extends Core {
       <div className="hero-grid">
         <div className="stack" style={S(`gap: 22px`)}>
           <h1 className="h1">Every Study Guide page,<br /><span className="hl">taught by your own teacher.</span></h1>
-          <p className="lead">Pearson Edexcel IGCSE, AS and A Level · Years 10–13</p>
           <form className="hsearch" role="search" onSubmit={(e) => { e.preventDefault(); goCourses(); }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.7)" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={S(`margin-inline-start: 8px; flex-shrink: 0`)}><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
             <input type="search" aria-label="Search courses" placeholder="Subject or unit, e.g. P1" value={q} onChange={onQ} />
@@ -510,7 +511,17 @@ export default class App extends Core {
         </div>
         <div className="hero-art" aria-label="A lesson paused at Question 6, next to page 24 of the printed Study Guide" role="img">
           <div className="hv">
-            <div className="hv-photo"><TeacherPhoto name="Omar Khalil" radius="0" /></div>
+            <div className="hv-photo" data-noi18n dir="ltr"><svg className="stick" viewBox="0 0 320 200" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+              <rect x="34" y="40" width="168" height="92" rx="8" fill="#F4F7FB" />
+              <rect x="34" y="132" width="168" height="5" rx="2" fill="#93AECC" />
+              <text x="52" y="74" fontFamily="Archivo, Arial, sans-serif" fontWeight="700" fontSize="19" fill="#1B2A44">y = 3x⁴ − 2x²</text>
+              <text x="52" y="108" fontFamily="Archivo, Arial, sans-serif" fontWeight="700" fontSize="19" fill="#C8550F">dy/dx = ?</text>
+              <g fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="262" cy="64" r="15" />
+                <path d="M262 79v50M262 129l-15 34M262 129l15 34M262 94l-22-14M262 94l18 20" />
+              </g>
+              <path d="M240 80L200 62" stroke="#E8762E" strokeWidth="4" strokeLinecap="round" />
+            </svg></div>
             <div className="hv-top"><span className="hv-chip">P1 · Lesson 5</span><span className="hv-chip hv-paused"><Icon name="play" size={11} fill="currentColor" />Paused at 04:12</span></div>
             <div className="hv-cap">“Go to page 24 in your Study Guide and solve Question 6.”</div>
             <div className="hv-bar"><i style={S(`width: 44%`)}></i><b style={S(`left: 44%`)}></b></div>

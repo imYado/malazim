@@ -12,6 +12,18 @@ Deploy: import this folder/repo into Vercel (framework: Vite). Routes use the UR
 
 This is a front-end demo. Progress, posts, homework and exam data are saved in the browser (localStorage) — real accounts, payments, video hosting and teacher/student sync need a backend.
 
+## Email login (Supabase)
+
+Login uses [Supabase Auth](https://supabase.com/docs/guides/auth) with email + password and email confirmation (`src/auth.jsx`).
+
+1. Create a free project at supabase.com.
+2. Copy `.env.example` to `.env` and fill in the project URL and publishable key (Project Settings → API). On Vercel, add the same two variables.
+3. Authentication → URL Configuration: set **Site URL** to the live address and add it (and `http://localhost:5173`) to **Redirect URLs**.
+4. Authentication → Sign In / Providers → Email: keep **Confirm email** on, set minimum password length to 8 and require lowercase, uppercase, digits and symbols, so the server enforces the same rules as the checklist.
+5. Authentication → Emails → SMTP Settings: add a custom SMTP sender (e.g. Resend). The built-in sender only delivers to your own team's addresses, at 2 emails per hour.
+
+The site still works without the keys; the Log in window then says login is not connected.
+
 ## Handover notes
 
 **Where things live**
