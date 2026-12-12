@@ -41,16 +41,24 @@ export class CoursePlayer extends React.Component {
     super(p);
     this.vid = React.createRef(); this.shell = React.createRef();
     this.state = { ctl: true, fs: false, fakeFs: false, vplaying: false, vdur: null };
-    this.onFs = () => this.setState({ fs: document.fullscreenElement === this.shell.current || document.webkitFullscreenElement === this.shell.current });
+    this.onFs = () => {
+      const fs = document.fullscreenElement === this.shell.current || document.webkitFullscreenElement === this.shell.current;
+      this.setState({ fs });
+      if (!fs) { try { screen.orientation.unlock(); } catch (e) { /* not supported */ } }
+    };
+    // Phones: real fullscreen + landscape lock (Android). iPhone has neither, so the player fills the
+    // window and, while the phone is held upright, is drawn rotated 90° so it plays sideways.
+    this.fakeOn = (on) => { this.setState({ fakeFs: on }); document.documentElement.classList.toggle('no-scroll', on); };
     this.toggleFs = () => {
       const el = this.shell.current; if (!el) return;
       const inFs = document.fullscreenElement || document.webkitFullscreenElement;
       if (inFs) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
-      if (this.state.fakeFs) { this.setState({ fakeFs: false }); document.documentElement.classList.remove('no-scroll'); return; }
+      if (this.state.fakeFs) { this.fakeOn(false); return; }
       const req = el.requestFullscreen || el.webkitRequestFullscreen;
-      // iPhone Safari has no element fullscreen: fill the window instead
-      if (req) req.call(el).catch(() => this.setState({ fakeFs: true }));
-      else { this.setState({ fakeFs: true }); document.documentElement.classList.add('no-scroll'); }
+      if (!req) { this.fakeOn(true); return; }
+      Promise.resolve(req.call(el, { navigationUI: 'hide' }))
+        .then(() => { if (window.matchMedia('(pointer: coarse)').matches && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); })
+        .catch(() => this.fakeOn(true));
     };
     // controls: shown on tap / mouse move, hidden 2.5 s later while playing
     this.poke = (playing) => {
@@ -118,7 +126,9 @@ export class CoursePlayer extends React.Component {
     const showCtl = !isPlaying || this.state.ctl || !!ac;
     const seekAt = (e) => {
       const r = e.currentTarget.getBoundingClientRect();
-      let f = (e.clientX - r.left) / r.width;
+      // when the player is drawn rotated (iPhone held upright), the bar runs top to bottom on screen
+      const rotated = this.state.fakeFs && window.matchMedia('(orientation: portrait)').matches;
+      let f = rotated ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
       if (getComputedStyle(e.currentTarget).direction === 'rtl') f = 1 - f;
       seek(Math.max(0, Math.min(1, f)) * dur); this.poke(isPlaying);
     };
