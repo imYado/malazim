@@ -24,7 +24,15 @@ Login uses [Supabase Auth](https://supabase.com/docs/guides/auth) with email + p
 
 The site still works without the keys; the Log in window then says login is not connected.
 
-## Handover notes
+## Lesson videos and quality
+
+The player (`src/extra.jsx`) takes an MP4 link or, better, an **HLS** link (`master.m3u8`). With HLS it shows a quality menu (Auto, 1080p, 720p…) and, on Auto, switches to a lighter stream when the connection is weak.
+
+- Encode each lesson as an HLS ladder with **nothing below 720p**, for example 1080p60 (~6 Mbps), 1080p30 (~4.5 Mbps), 720p60 (~3.5 Mbps), 720p30 (~2 Mbps). Any rendition under 720p in a playlist is ignored.
+- On slow Wi-Fi, Auto drops to 720p30 (lower frame rate and bitrate) instead of going below 720p.
+- Chrome, Android, Edge and Firefox use hls.js (loaded only when an HLS video opens). iPhone Safari plays HLS natively; it picks the quality itself from the same ladder.
+- Video hosts that output HLS ladders: Cloudflare Stream, Bunny Stream, Mux, or ffmpeg + any static storage.
+
 
 **Where things live**
 - `src/App.core.jsx` — all pages (home, years, courses, course, bundles, checkout, my learning, tools, teacher, follow-up, admin) and the course/bundle data in `data()`.

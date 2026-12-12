@@ -77,6 +77,8 @@ const D = {
   'Tap the bookmark button to save a moment. Tap it again near that moment to remove it.': 'اضغط زر الإشارة لحفظ لحظة. اضغط مرة أخرى قربها لحذفها.',
   'Forward 10 seconds': 'تقديم 10 ثوانٍ', 'Fullscreen': 'ملء الشاشة', 'Exit fullscreen': 'الخروج من ملء الشاشة', 'Saved moments show as orange marks on the bar.': 'تظهر اللحظات المحفوظة كعلامات برتقالية على الشريط.',
   'Lesson video. Space to play or pause, arrows to skip, F for fullscreen, B to save a moment.': 'فيديو الدرس. المسافة للتشغيل أو الإيقاف، والأسهم للتنقل، وF لملء الشاشة، وB لحفظ لحظة.', 'Seek': 'التنقل',
+  'Quality': 'الجودة', 'Auto': 'تلقائي', 'adjusts to your connection': 'تتكيّف مع سرعة اتصالك', ' · demo': ' · تجريبي', '· demo': '· تجريبي', 'This video has one quality.': 'لهذا الفيديو جودة واحدة.',
+  'Video link (HLS .m3u8 with 720p and up, or MP4)': 'رابط الفيديو (HLS ‎.m3u8 بجودة 720p فأعلى، أو MP4)',
   'Every Study Guide page,': 'كل صفحة في الملزمة،', 'taught by your own teacher.': 'يشرحها لك مدرّسك.',
   'For Pearson Edexcel International GCSE, AS and A Level, Years 10–13. The lesson pauses at each question so you solve it in your printed Study Guide, then your teacher works it through and marks your homework. Buy only the unit you need.': 'لمناهج بيرسون إدكسل ⁦International GCSE⁩ و⁦AS⁩ و⁦A Level⁩، من الصف العاشر إلى الثالث عشر. يتوقف الدرس عند كل سؤال لتحلّه في ملزمتك المطبوعة، ثم يشرحه مدرّسك ويصحح واجباتك. اشترِ الوحدة التي تحتاجها فقط.',
   'Find your unit, e.g. P1': 'وحدتك، مثل P1', 'Edexcel teachers, one per unit': 'مدرّسين لإدكسل، مدرّس لكل وحدة',
@@ -253,6 +255,7 @@ const yr = (n) => ({ 10: 'العاشر', 11: 'الحادي عشر', 12: 'الث�
 
 export const AR = D;
 export const AR_RULES = [
+  [/^Auto \((\d+p\d*)\)$/, 'تلقائي ($1)'],
   [/^(\d+) questions? in this lesson\. The video pauses at each one\.$/, '$1 سؤال في هذا الدرس. يتوقف الفيديو عند كل سؤال.'],
   [/^Go to saved moment ([\d:]+)$/, 'اذهب إلى اللحظة المحفوظة $1'],
   [/^Saved moment ([\d:]+)$/, 'لحظة محفوظة $1'],

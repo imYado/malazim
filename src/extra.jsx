@@ -40,7 +40,8 @@ export class CoursePlayer extends React.Component {
   constructor(p) {
     super(p);
     this.vid = React.createRef(); this.shell = React.createRef();
-    this.state = { ctl: true, fs: false, fakeFs: false, vplaying: false, vdur: null };
+    this.state = { ctl: true, fs: false, fakeFs: false, vplaying: false, vdur: null, menu: false, levels: [], curLevel: -1, skip: null,
+      qPref: (() => { try { return localStorage.getItem('malazim-quality') || 'auto'; } catch (e) { return 'auto'; } })() };
     this.onFs = () => {
       const fs = document.fullscreenElement === this.shell.current || document.webkitFullscreenElement === this.shell.current;
       this.setState({ fs });
@@ -67,10 +68,49 @@ export class CoursePlayer extends React.Component {
       if (playing && !this.overCtl) this.hideT = setTimeout(() => this.setState({ ctl: false }), 2500);
     };
   }
-  componentDidMount() { document.addEventListener('fullscreenchange', this.onFs); document.addEventListener('webkitfullscreenchange', this.onFs); }
+  componentDidMount() { document.addEventListener('fullscreenchange', this.onFs); document.addEventListener('webkitfullscreenchange', this.onFs); this.syncHls(); }
+  componentDidUpdate() { this.syncHls(); }
+  /* ---- adaptive streaming (HLS) ----
+     Upload lessons as an HLS ladder with nothing below 720p, e.g. 1080p60, 1080p30, 720p60, 720p30.
+     "Auto" lets the player drop to a lighter rendition (lower bitrate / 30 fps) when Wi-Fi struggles.
+     Chrome/Android/desktop use hls.js; iPhone Safari plays HLS natively (Auto only, same 720p floor). */
+  syncHls() {
+    const v = this.vid.current; const url = this.curUrl;
+    if (url === this.hlsUrl && (!url || v === this.hlsVid)) return;
+    if (this.hls) { this.hls.destroy(); this.hls = null; }
+    this.hlsUrl = url; this.hlsVid = v;
+    if (!v || !url) return;
+    const isHls = /\.m3u8(\?|$)/i.test(url);
+    if (!isHls || v.canPlayType('application/vnd.apple.mpegurl') && !window.MediaSource) { v.src = url; this.setState({ levels: [] }); return; }
+    import('hls.js/light').then(({ default: Hls }) => {
+      if (this.hlsUrl !== url) return;
+      if (!Hls.isSupported()) { v.src = url; return; }
+      const hls = new Hls({ startLevel: -1, capLevelToPlayerSize: false });
+      this.hls = hls;
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        // never offer or pick anything under 720p
+        for (let i = hls.levels.length - 1; i >= 0; i--) if (hls.levels.length > 1 && (hls.levels[i].height || 0) < 720) hls.removeLevel(i);
+        const levels = hls.levels.map((l, i) => ({ i, h: l.height, fps: Math.round(l.frameRate || 30), label: l.height + 'p' + ((l.frameRate || 30) >= 50 ? '60' : '') }))
+          .sort((a, b) => b.h - a.h || b.fps - a.fps);
+        this.setState({ levels });
+        this.applyQuality(this.state.qPref, levels);
+      });
+      hls.on(Hls.Events.LEVEL_SWITCHED, (_, d) => this.setState({ curLevel: d.level }));
+      hls.loadSource(url); hls.attachMedia(v);
+    });
+  }
+  applyQuality(pref, levels) {
+    this.setState({ qPref: pref, menu: false });
+    try { localStorage.setItem('malazim-quality', pref); } catch (e) { /* ignore */ }
+    if (!this.hls) return;
+    const lv = (levels || this.state.levels).find((l) => l.label === pref);
+    // a chosen quality switches straight away; Auto hands control back to the bandwidth estimate
+    if (lv) this.hls.currentLevel = lv.i; else { this.hls.currentLevel = -1; this.hls.nextLevel = -1; }
+  }
   componentWillUnmount() {
     document.removeEventListener('fullscreenchange', this.onFs); document.removeEventListener('webkitfullscreenchange', this.onFs);
-    clearTimeout(this.hideT); clearTimeout(this.bmT); document.documentElement.classList.remove('no-scroll');
+    clearTimeout(this.hideT); clearTimeout(this.bmT); clearTimeout(this.tapT); clearTimeout(this.skipT); document.documentElement.classList.remove('no-scroll');
+    if (this.hls) this.hls.destroy();
   }
   render() {
     const { app, cid, free, only } = this.props;
@@ -82,6 +122,7 @@ export class CoursePlayer extends React.Component {
     const t = s.pos[key] || 0;
     const cues = (s.cues[key] || []).slice().sort((a, b) => a.t - b.t);
     const url = s.vurl[key];
+    this.curUrl = url;
     const playing = s.playing && s.playKey === key;
     const ac = s.activeCue && s.activeCue.key === key ? cues[s.activeCue.i] : null;
     const set = (o) => app.setState(o);
@@ -132,11 +173,35 @@ export class CoursePlayer extends React.Component {
       if (getComputedStyle(e.currentTarget).direction === 'rtl') f = 1 - f;
       seek(Math.max(0, Math.min(1, f)) * dur); this.poke(isPlaying);
     };
-    // tapping the picture only shows / hides the controls; play and pause happen on the play buttons
-    const onSurface = () => {
-      if (showCtl && !ac) { clearTimeout(this.hideT); this.setState({ ctl: false }); }
-      else this.poke(isPlaying);
+    // tapping the picture only shows / hides the controls; play and pause happen on the play buttons.
+    // Double-tap the left or right part of the picture to skip back / forward 10 s (like YouTube).
+    const onSurface = (e) => {
+      if (this.state.menu) { this.setState({ menu: false }); return; }
+      const r = e.currentTarget.getBoundingClientRect();
+      const rotated = this.state.fakeFs && window.matchMedia('(orientation: portrait)').matches;
+      let x = rotated ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
+      if (getComputedStyle(e.currentTarget).direction === 'rtl') x = 1 - x; // in Arabic the timeline runs right to left
+      const side = x < 0.4 ? -1 : x > 0.6 ? 1 : 0;
+      const now = Date.now();
+      if (side && this.lastTap && now - this.lastTap.at < 300 && this.lastTap.side === side) {
+        clearTimeout(this.tapT); this.lastTap = { at: now, side };
+        const n = (this.state.skip && this.state.skip.side === side ? this.state.skip.n : 0) + 10;
+        seek(t + side * 10);
+        this.setState({ skip: { side, n } }); clearTimeout(this.skipT); this.skipT = setTimeout(() => this.setState({ skip: null }), 700);
+        return;
+      }
+      this.lastTap = { at: now, side };
+      clearTimeout(this.tapT);
+      this.tapT = setTimeout(() => {
+        if (this.state.ctl && !ac) { clearTimeout(this.hideT); this.setState({ ctl: false }); } else this.poke(isPlaying);
+      }, side ? 260 : 0);
     };
+    const qLabel = (() => {
+      if (this.state.qPref !== 'auto') return this.state.qPref;
+      const cur = this.state.levels.find((l) => l.i === this.state.curLevel);
+      return cur ? 'Auto · ' + cur.label : 'Auto';
+    })();
+    const qOptions = ['auto'].concat(url ? this.state.levels.map((l) => l.label) : ['1080p60', '1080p', '720p60', '720p']);
     const onKey = (e) => {
       const k = e.key.toLowerCase();
       if (k === ' ' || k === 'k') { e.preventDefault(); toggle(); this.poke(!isPlaying); }
@@ -156,7 +221,7 @@ export class CoursePlayer extends React.Component {
             <div className={'pvid' + (showCtl ? ' ctl-on' : '')} tabIndex={0} aria-label="Lesson video. Space to play or pause, arrows to skip, F for fullscreen, B to save a moment."
               onPointerUp={onSurface} onPointerMove={(e) => { if (e.pointerType === 'mouse') this.poke(isPlaying); }} onKeyDown={onKey}>
               {url ? (
-                <video ref={this.vid} src={url} playsInline onTimeUpdate={onTime} onPlay={() => this.setState({ vplaying: true })} onPause={() => this.setState({ vplaying: false })}
+                <video ref={this.vid} playsInline onTimeUpdate={onTime} onPlay={() => this.setState({ vplaying: true })} onPause={() => this.setState({ vplaying: false })}
                   onLoadedMetadata={(e) => this.setState({ vdur: Math.floor(e.currentTarget.duration) || null })} className="pvid-media" />
               ) : (
                 <div className="pvid-media pvid-demo">
@@ -170,6 +235,18 @@ export class CoursePlayer extends React.Component {
                   : <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M8 4.5l12 7.5-12 7.5z" /></svg>}
               </button>
               {s.bmMsg ? <span role="status" className="ptoast">{s.bmMsg}</span> : null}
+              {this.state.skip ? <span className={'pskip ' + (this.state.skip.side < 0 ? 'back' : 'fwd')} aria-hidden="true">{this.state.skip.side < 0 ? '« ' : ''}{this.state.skip.n}s{this.state.skip.side > 0 ? ' »' : ''}</span> : null}
+              {this.state.menu ? (
+                <div className="pmenu" role="menu" aria-label="Quality" onPointerUp={(e) => e.stopPropagation()}>
+                  <span className="pmenu-h">Quality{url ? '' : ' · demo'}</span>
+                  {qOptions.map((o) => (
+                    <button key={o} type="button" role="menuitemradio" aria-checked={this.state.qPref === o} className={this.state.qPref === o ? 'on' : ''} onClick={() => this.applyQuality(o)}>
+                      <span className="pmenu-tick" aria-hidden="true">{this.state.qPref === o ? '✓' : ''}</span>{o === 'auto' ? (qLabel.startsWith('Auto · ') ? 'Auto (' + qLabel.slice(7) + ')' : 'Auto') : o}{o === 'auto' ? <small className="pmenu-note">adjusts to your connection</small> : null}
+                    </button>
+                  ))}
+                  {url && !this.state.levels.length ? <span className="pmenu-note" style={{ padding: '4px 10px 6px' }}>This video has one quality.</span> : null}
+                </div>
+              ) : null}
               <div className="pctl" onPointerUp={(e) => e.stopPropagation()} onMouseEnter={() => { this.overCtl = true; clearTimeout(this.hideT); }} onMouseLeave={() => { this.overCtl = false; this.poke(isPlaying); }}>
                 <div className="pbar" role="slider" aria-label="Seek" aria-valuemin={0} aria-valuemax={dur} aria-valuenow={Math.round(t)} aria-valuetext={mmss(t)}
                   onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); this.drag = true; seekAt(e); }}
@@ -189,6 +266,10 @@ export class CoursePlayer extends React.Component {
                   <button type="button" className="pbtn" onClick={() => seek(t + 10)} aria-label="Forward 10 seconds"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v4h-4" /><text x="12" y="15.5" fontSize="7.5" fontWeight="700" textAnchor="middle" fill="currentColor" stroke="none">10</text></svg></button>
                   <span className="ptime mono" dir="ltr">{mmss(t)} / {mmss(dur)}</span>
                   <span style={{ flex: 1 }} />
+                  <button type="button" className="pbtn pq" onClick={() => { this.setState({ menu: !this.state.menu }); this.poke(isPlaying); }} aria-haspopup="menu" aria-expanded={this.state.menu} aria-label="Quality" title="Quality">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+                    <span className="pq-badge">{this.state.qPref === 'auto' ? 'AUTO' : this.state.qPref.replace(/p.*/, '')}</span>
+                  </button>
                   <button type="button" className={'pbtn' + (here ? ' pbtn-on' : '')} onClick={toggleBm} aria-pressed={!!here} aria-label={here ? 'Remove saved moment' : 'Save this moment'} title={here ? 'Remove saved moment' : 'Save this moment'}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill={here ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
                   </button>
@@ -280,7 +361,7 @@ export function LessonEditor({ app }) {
           <label className="lbl">Lesson<select className="inp" value={ei} onChange={(e) => set({ edIdx: Number(e.target.value) })}>{lessons.map((l, i) => <option key={i} value={i}>Lesson {i + 1} · {l.title} ({mmss(l.dur)})</option>)}</select></label>
         </div>
         <div className="g2">
-          <label className="lbl">Video link (MP4 or HLS)<input className="inp" placeholder="https://…/lesson.mp4" value={s.vurl[key] && !s.vurl[key].startsWith('blob:') ? s.vurl[key] : ''} onChange={(e) => set({ vurl: Object.assign({}, s.vurl, { [key]: e.target.value }) })} /></label>
+          <label className="lbl">Video link (HLS .m3u8 with 720p and up, or MP4)<input className="inp" placeholder="https://…/lesson/master.m3u8" value={s.vurl[key] && !s.vurl[key].startsWith('blob:') ? s.vurl[key] : ''} onChange={(e) => set({ vurl: Object.assign({}, s.vurl, { [key]: e.target.value }) })} /></label>
           <label className="lbl">…or upload a video to test<input className="inp" type="file" accept="video/*" style={{ padding: '9px 12px' }} onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) set({ vurl: Object.assign({}, s.vurl, { [key]: URL.createObjectURL(f) }) }); }} /></label>
         </div>
         <p className="muted" style={{ fontSize: 13 }}>Without a video the demo player is used. Uploaded files play in this browser only — connect video hosting to publish them.</p>
