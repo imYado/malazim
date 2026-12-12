@@ -517,32 +517,35 @@ export default class App extends Core {
                 <path d="M50 66h70M50 90h96M50 112h52" strokeWidth="5" opacity=".35" />
                 <path d="M132 58l10 10 20-22" strokeWidth="4" />
               </g>
-              {/* far side: arm, leg, shoe (darker) */}
-              <path d="M277 76l5 20 1 18" fill="none" stroke="#9DB1CB" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="283" cy="117" r="3.4" fill="#9DB1CB" />
-              <path d="M262 116h16l-2 68h-10z" fill="#9DB1CB" />
-              <path d="M266 184h10c3 0 5 2 5 5h-15z" fill="#9DB1CB" />
-              {/* near leg and shoe */}
-              <path d="M245 116h18l-4 68h-10z" fill="#C5D3E4" />
-              <path d="M249 184h10v5h-16c0-3 3-5 6-5z" fill="#C5D3E4" />
-              {/* torso: jacket with rounded shoulders, lapels, belt */}
-              <path d="M249 70c6-4 20-4 26 0 4 2 6 6 6 12l-2 18-2 18h-30l-2-18-2-18c0-6 2-10 6-12z" fill="#E9EFF7" />
+              <g transform="translate(50 10) scale(.8)">
+              {/* far arm, hanging behind the body */}
+              <path d="M276 76l3 20-1 17" fill="none" stroke="#9DB1CB" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="278" cy="116" r="3.4" fill="#9DB1CB" />
+              {/* trousers: one shape with an inner seam, far leg shaded */}
+              <path d="M247 115h30l-1 68h-9l-4.5-52-4.5 52h-9z" fill="#C5D3E4" />
+              <path d="M262.5 115h14.5l-1 68h-9l-4.5-52z" fill="#9DB1CB" />
+              {/* shoes, both pointing toward the board */}
+              <path d="M257 183v5h-15c0-3 2.5-5 5.5-5z" fill="#C5D3E4" />
+              <path d="M276 183v5h-14c0-3 2.5-5 5.5-5z" fill="#9DB1CB" />
+              {/* jacket */}
+              <path d="M249 70c6-4 20-4 26 0 4 2 6 6 6 12l-2 18-2 17h-30l-2-17-2-18c0-6 2-10 6-12z" fill="#E9EFF7" />
               <path d="M257 68.5l5 13 5-13z" fill="#9DB1CB" />
-              <path d="M262 82v35" stroke="#C5D3E4" strokeWidth="1.2" />
-              <path d="M247 116h31" stroke="#9DB1CB" strokeWidth="2.5" />
-              {/* neck, head, hair, ear */}
+              <path d="M262 82v34" stroke="#C5D3E4" strokeWidth="1.2" />
+              <path d="M247 116h30" stroke="#9DB1CB" strokeWidth="2.5" />
+              {/* neck, head, hair, ear, nose */}
               <path d="M258 58h8v12h-8z" fill="#C5D3E4" />
               <ellipse cx="261" cy="50" rx="9.5" ry="11" fill="#E9EFF7" />
               <path d="M252 47c0-8 6-9 10-9 6 0 9.5 4.5 9 11.5-.4 4-1.6 6.5-2.6 7.8 0-6-2.4-11-7.4-11.3-4-.3-7 .6-9 1z" fill="#9DB1CB" />
               <ellipse cx="265.5" cy="51.5" rx="1.8" ry="2.6" fill="#C5D3E4" />
               <path d="M251.8 50.5l-2.6 3.4 2.8.6z" fill="#E9EFF7" />
-              {/* near arm pointing at the board */}
+              {/* near arm, raised from the shoulder toward the board */}
               <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M249 75l-13 17" stroke="#E9EFF7" strokeWidth="8" />
-                <path d="M236 92l-19-14" stroke="#E9EFF7" strokeWidth="6.5" />
-                <path d="M213 75l-22-17" stroke="#E9EFF7" strokeWidth="2.5" />
+                <path d="M250 75l-15 8" stroke="#E9EFF7" strokeWidth="8" />
+                <path d="M235 83l-17-10" stroke="#E9EFF7" strokeWidth="6.5" />
+                <path d="M214 70l-34-19" stroke="#E9EFF7" strokeWidth="3" />
               </g>
-              <circle cx="214.5" cy="76" r="3.6" fill="#C5D3E4" />
+              <circle cx="216" cy="71.5" r="3.6" fill="#C5D3E4" />
+              </g>
             </svg></div>
             <div className="hv-top"><span className="hv-chip">P1 · Lesson 5</span><span className="hv-chip hv-paused"><Icon name="play" size={11} fill="currentColor" />Paused at 04:12</span></div>
             <div className="hv-cap">“Go to page 24 in your Study Guide and solve Question 6.”</div>
