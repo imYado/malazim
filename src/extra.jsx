@@ -123,7 +123,7 @@ export class CoursePlayer extends React.Component {
     const clearBms = () => set({ bms: allBms.filter((b) => b.key !== key) });
     const pct = Math.min(100, (t / dur) * 100);
     const isPlaying = url ? this.state.vplaying : playing;
-    const showCtl = !isPlaying || this.state.ctl || !!ac;
+    const showCtl = this.state.ctl || !!ac;
     const seekAt = (e) => {
       const r = e.currentTarget.getBoundingClientRect();
       // when the player is drawn rotated (iPhone held upright), the bar runs top to bottom on screen
@@ -132,10 +132,10 @@ export class CoursePlayer extends React.Component {
       if (getComputedStyle(e.currentTarget).direction === 'rtl') f = 1 - f;
       seek(Math.max(0, Math.min(1, f)) * dur); this.poke(isPlaying);
     };
-    // tap on the picture: first tap shows the controls (touch), otherwise play / pause like YouTube
-    const onSurface = (e) => {
-      if (e.pointerType === 'touch' && !showCtl) { this.poke(isPlaying); return; }
-      toggle(); this.poke(!isPlaying);
+    // tapping the picture only shows / hides the controls; play and pause happen on the play buttons
+    const onSurface = () => {
+      if (showCtl && !ac) { clearTimeout(this.hideT); this.setState({ ctl: false }); }
+      else this.poke(isPlaying);
     };
     const onKey = (e) => {
       const k = e.key.toLowerCase();
@@ -154,7 +154,7 @@ export class CoursePlayer extends React.Component {
         <div className="stack" style={{ gap: 14 }}>
           <div ref={this.shell} className={'pshell' + (this.state.fakeFs ? ' fake-fs' : '') + (this.state.fs || this.state.fakeFs ? ' is-fs' : '')}>
             <div className={'pvid' + (showCtl ? ' ctl-on' : '')} tabIndex={0} aria-label="Lesson video. Space to play or pause, arrows to skip, F for fullscreen, B to save a moment."
-              onPointerUp={onSurface} onMouseMove={() => this.poke(isPlaying)} onKeyDown={onKey}>
+              onPointerUp={onSurface} onPointerMove={(e) => { if (e.pointerType === 'mouse') this.poke(isPlaying); }} onKeyDown={onKey}>
               {url ? (
                 <video ref={this.vid} src={url} playsInline onTimeUpdate={onTime} onPlay={() => this.setState({ vplaying: true })} onPause={() => this.setState({ vplaying: false })}
                   onLoadedMetadata={(e) => this.setState({ vdur: Math.floor(e.currentTarget.duration) || null })} className="pvid-media" />
@@ -165,7 +165,7 @@ export class CoursePlayer extends React.Component {
                   {isPlaying || ac ? <p className="pvid-cap">{caption}</p> : <span />}
                 </div>
               )}
-              <button type="button" className="pbig" tabIndex={-1} aria-hidden="true" onPointerUp={(e) => { e.stopPropagation(); if (showCtl) toggle(); else this.poke(isPlaying); }}>
+              <button type="button" className="pbig" tabIndex={-1} aria-hidden="true" onPointerUp={(e) => { e.stopPropagation(); toggle(); this.poke(!isPlaying); }}>
                 {isPlaying ? <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="4" width="4.5" height="16" rx="1" /><rect x="13.5" y="4" width="4.5" height="16" rx="1" /></svg>
                   : <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M8 4.5l12 7.5-12 7.5z" /></svg>}
               </button>
@@ -181,7 +181,7 @@ export class CoursePlayer extends React.Component {
                   <span className="pbar-knob" style={{ '--x': pct + '%' }} />
                 </div>
                 <div className="prow">
-                  <button type="button" className="pbtn" onClick={toggle} aria-label={isPlaying ? 'Pause' : 'Play'}>
+                  <button type="button" className="pbtn" onClick={() => { toggle(); this.poke(!isPlaying); }} aria-label={isPlaying ? 'Pause' : 'Play'}>
                     {isPlaying ? <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1" /><rect x="13.5" y="4" width="4.5" height="16" rx="1" /></svg>
                       : <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 4.5l12 7.5-12 7.5z" /></svg>}
                   </button>
