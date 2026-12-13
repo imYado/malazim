@@ -48,7 +48,9 @@ export class CoursePlayer extends React.Component {
     super(p);
     this.vid = React.createRef(); this.shell = React.createRef();
     this.state = { ctl: true, fs: false, fakeFs: false, vplaying: false, vdur: null, menu: false, levels: [], curLevel: -1, skip: null,
-      qPref: (() => { try { return localStorage.getItem('malazim-quality') || 'auto'; } catch (e) { return 'auto'; } })() };
+      qPref: (() => { try { return localStorage.getItem('malazim-quality') || 'auto'; } catch (e) { return 'auto'; } })(),
+      rate: (() => { try { const r = Number(localStorage.getItem('malazim-rate')); return r >= 0.5 && r <= 2 ? r : 1; } catch (e) { return 1; } })(), hold2x: false };
+    this.prevT = {};
     this.onFs = () => {
       const fs = document.fullscreenElement === this.shell.current || document.webkitFullscreenElement === this.shell.current;
       this.setState({ fs });
@@ -76,7 +78,24 @@ export class CoursePlayer extends React.Component {
     };
   }
   componentDidMount() { document.addEventListener('fullscreenchange', this.onFs); document.addEventListener('webkitfullscreenchange', this.onFs); this.syncHls(); }
-  componentDidUpdate() { this.syncHls(); }
+  componentDidUpdate() {
+    this.syncHls();
+    // playback speed: the chosen speed, or 2× while the right side is held
+    const v = this.vid.current; const r = this.state.hold2x ? 2 : this.state.rate;
+    if (v && v.playbackRate !== r) v.playbackRate = r;
+    if (this.props.app.state.prate !== r) this.props.app.setState({ prate: r });
+    // mark a lesson watched once 80% of it has been played (students can still untick it by hand)
+    const c = this.cur;
+    if (c) {
+      const before = this.prevT[c.key];
+      if (c.t >= 0.8 * c.dur && before != null && before < 0.8 * c.dur && c.t - before < 60) {
+        const w = this.props.app.state.watched || {};
+        if (w[c.key] !== true) this.props.app.setState({ watched: Object.assign({}, w, { [c.key]: true }) });
+      }
+      this.prevT[c.key] = c.t;
+    }
+  }
+  setRate(r) { this.setState({ rate: r, menu: false }); try { localStorage.setItem('malazim-rate', String(r)); } catch (e) { /* ignore */ } }
   /* ---- adaptive streaming (HLS) ----
      Upload lessons as an HLS ladder with nothing below 720p, e.g. 1080p60, 1080p30, 720p60, 720p30.
      "Auto" lets the player drop to a lighter rendition (lower bitrate / 30 fps) when Wi-Fi struggles.
@@ -134,6 +153,7 @@ export class CoursePlayer extends React.Component {
     const ac = s.activeCue && s.activeCue.key === key ? cues[s.activeCue.i] : null;
     const set = (o) => app.setState(o);
     const dur = (url && this.state.vdur) || L0.dur;
+    this.cur = { key, t, dur };
     const seek = (nt) => {
       nt = Math.max(0, Math.min(dur, nt));
       if (this.vid.current) this.vid.current.currentTime = nt;
@@ -181,7 +201,21 @@ export class CoursePlayer extends React.Component {
     };
     // tapping the picture only shows / hides the controls; play and pause happen on the play buttons.
     // Double-tap the left or right part of the picture to skip back / forward 10 s (like YouTube).
+    // Hold the right side of the picture (controls hidden) to play at 2× until you let go.
+    const onDown = (e) => {
+      if (!isPlaying || ac || e.button > 0) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      const rotated = this.state.fakeFs && window.matchMedia('(orientation: portrait)').matches;
+      let x = rotated ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
+      if (getComputedStyle(e.currentTarget).direction === 'rtl') x = 1 - x;
+      if (x < 0.6) return;
+      clearTimeout(this.holdT);
+      this.holdT = setTimeout(() => { this.held = true; clearTimeout(this.hideT); this.setState({ hold2x: true, ctl: false }); }, 350);
+    };
+    const endHold = () => { clearTimeout(this.holdT); if (this.state.hold2x) this.setState({ hold2x: false }); };
     const onSurface = (e) => {
+      clearTimeout(this.holdT);
+      if (this.held) { this.held = false; endHold(); return; } // a long press is not a tap
       if (this.state.menu) { this.setState({ menu: false }); return; }
       const r = e.currentTarget.getBoundingClientRect();
       const rotated = this.state.fakeFs && window.matchMedia('(orientation: portrait)').matches;
@@ -225,7 +259,9 @@ export class CoursePlayer extends React.Component {
         <div className="stack" style={{ gap: 14 }}>
           <div ref={this.shell} className={'pshell' + (this.state.fakeFs ? ' fake-fs' : '') + (this.state.fs || this.state.fakeFs ? ' is-fs' : '')}>
             <div className={'pvid' + (showCtl ? ' ctl-on' : '')} tabIndex={0} aria-label="Lesson video. Space to play or pause, arrows to skip, F for fullscreen, B to save a moment."
-              onPointerUp={onSurface} onPointerMove={(e) => { if (e.pointerType === 'mouse') this.poke(isPlaying); }} onKeyDown={onKey}>
+              onPointerDown={onDown} onPointerUp={onSurface} onPointerCancel={() => { this.held = false; endHold(); }} onPointerLeave={() => { if (this.held) { this.held = false; endHold(); } }}
+              onContextMenu={(e) => { if (this.held) e.preventDefault(); }}
+              onPointerMove={(e) => { if (e.pointerType === 'mouse' && !this.held) this.poke(isPlaying); }} onKeyDown={onKey}>
               {url ? (
                 <video ref={this.vid} playsInline onTimeUpdate={onTime} onPlay={() => this.setState({ vplaying: true })} onPause={() => this.setState({ vplaying: false })}
                   onLoadedMetadata={(e) => this.setState({ vdur: Math.floor(e.currentTarget.duration) || null })} className="pvid-media" />
@@ -241,9 +277,14 @@ export class CoursePlayer extends React.Component {
                   : <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M8 4.5l12 7.5-12 7.5z" /></svg>}
               </button>
               {s.bmMsg ? <span role="status" className="ptoast">{s.bmMsg}</span> : null}
+              {this.state.hold2x ? <span className="p2x" aria-live="polite">2× ▸▸</span> : null}
               {this.state.skip ? <span className={'pskip ' + (this.state.skip.side < 0 ? 'back' : 'fwd')} aria-hidden="true">{this.state.skip.side < 0 ? '« ' : ''}{this.state.skip.n}s{this.state.skip.side > 0 ? ' »' : ''}</span> : null}
               {this.state.menu ? (
-                <div className="pmenu" role="menu" aria-label="Quality" onPointerUp={(e) => e.stopPropagation()}>
+                <div className="pmenu" role="menu" aria-label="Settings" onPointerUp={(e) => e.stopPropagation()}>
+                  <span className="pmenu-h">Speed</span>
+                  <div className="pspeed">
+                    {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((r) => <button key={r} type="button" role="menuitemradio" aria-checked={this.state.rate === r} className={this.state.rate === r ? 'on' : ''} onClick={() => this.setRate(r)}>{r === 1 ? 'Normal' : r + '×'}</button>)}
+                  </div>
                   <span className="pmenu-h">Quality{url ? '' : ' · demo'}</span>
                   {qOptions.map((o) => (
                     <button key={o} type="button" role="menuitemradio" aria-checked={this.state.qPref === o} className={this.state.qPref === o ? 'on' : ''} onClick={() => this.applyQuality(o)}>
@@ -272,9 +313,9 @@ export class CoursePlayer extends React.Component {
                   <button type="button" className="pbtn" onClick={() => seek(t + 10)} aria-label="Forward 10 seconds"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v4h-4" /><text x="12" y="15.5" fontSize="7.5" fontWeight="700" textAnchor="middle" fill="currentColor" stroke="none">10</text></svg></button>
                   <span className="ptime mono" dir="ltr">{mmss(t)} / {mmss(dur)}</span>
                   <span style={{ flex: 1 }} />
-                  <button type="button" className="pbtn pq" onClick={() => { this.setState({ menu: !this.state.menu }); this.poke(isPlaying); }} aria-haspopup="menu" aria-expanded={this.state.menu} aria-label="Quality" title="Quality">
+                  <button type="button" className="pbtn pq" onClick={() => { this.setState({ menu: !this.state.menu }); this.poke(isPlaying); }} aria-haspopup="menu" aria-expanded={this.state.menu} aria-label="Speed and quality" title="Speed and quality">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
-                    <span className="pq-badge">{this.state.qPref === 'auto' ? 'AUTO' : this.state.qPref.replace(/p.*/, '')}</span>
+                    <span className="pq-badge">{this.state.rate !== 1 ? this.state.rate + '×' : this.state.qPref === 'auto' ? 'AUTO' : this.state.qPref.replace(/p.*/, '')}</span>
                   </button>
                   <button type="button" className={'pbtn' + (here ? ' pbtn-on' : '')} onClick={toggleBm} aria-pressed={!!here} aria-label={here ? 'Remove saved moment' : 'Save this moment'} title={here ? 'Remove saved moment' : 'Save this moment'}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill={here ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
@@ -306,29 +347,44 @@ export class CoursePlayer extends React.Component {
           </div>
           <p className="muted" style={{ fontSize: 13 }}>
             {cues.length ? `${cues.length} question${cues.length > 1 ? 's' : ''} in this lesson. The video pauses at each one. ` : 'No in-video questions in this lesson yet. '}
-            {url ? '' : 'Demo playback runs at 4× speed. '}Saved moments show as orange marks on the bar.
+            {url ? '' : 'Demo playback runs at 4× speed. '}Hold the right side of the video for 2×. Saved moments show as orange marks on the bar.
           </p>
         </div>
 
         {only == null && (
           <div className="card" style={{ padding: 8 }}>
-            <div className="row between" style={{ padding: '10px 10px 8px' }}><h3 className="h3" style={{ fontSize: 17 }}>Lessons</h3><span className="muted" style={{ fontSize: 13 }}>{lessons.length} videos</span></div>
-            {lessons.map((l, i) => {
-              const k = cid + '-' + i; const p = s.pos[k] || 0; const locked = free && i !== 4;
-              const nq = (s.cues[k] || []).length;
-              const status = locked ? 'Buy to unlock' : p >= l.dur - 2 ? 'Watched' : p > 0 ? 'At ' + mmss(p) : mmss(l.dur);
+            {(() => {
+              const w = s.watched || {};
+              const done = lessons.filter((l, i) => w[cid + '-' + i]).length;
               return (
-                <button key={i} type="button" className={'lesson-item' + (i === idx ? ' on' : '')} disabled={locked}
-                  onClick={() => set({ lessonSel: Object.assign({}, s.lessonSel, { [cid]: i }), playing: false, activeCue: null })}
-                  style={{ opacity: locked ? 0.45 : 1, cursor: locked ? 'default' : 'pointer' }}>
-                  <span className="chip" style={{ minWidth: 30, justifyContent: 'center', background: i === idx ? 'var(--accent)' : undefined, color: i === idx ? '#fff' : undefined }}>{i + 1}</span>
-                  <span className="stack" style={{ gap: 2, minWidth: 0, flex: 1 }}>
-                    <span style={{ fontWeight: 500, fontSize: 15 }}>{l.title}</span>
-                    <span className="muted" style={{ fontSize: 12.5 }}>{status}{nq ? ` · ${nq} question${nq > 1 ? 's' : ''}` : ''}</span>
-                  </span>
-                </button>
+                <div className="stack" style={{ gap: 8, padding: '10px 10px 12px' }}>
+                  <div className="row between"><h3 className="h3" style={{ fontSize: 17 }}>Lessons</h3><span className="muted" style={{ fontSize: 13 }}>{`${done} of ${lessons.length} watched`}</span></div>
+                  <div className="tl-bar" aria-hidden="true"><i style={{ width: (lessons.length ? (done / lessons.length) * 100 : 0) + '%' }} /></div>
+                </div>
               );
-            })}
+            })()}
+            <ol className="tl">
+              {lessons.map((l, i) => {
+                const k = cid + '-' + i; const p = s.pos[k] || 0; const locked = free && i !== 4;
+                const seen = !!(s.watched || {})[k];
+                const nq = (s.cues[k] || []).length;
+                const status = locked ? 'Buy to unlock' : seen ? 'Watched' : p > 0 ? 'At ' + mmss(p) : mmss(l.dur);
+                return (
+                  <li key={i} className={'tl-i' + (seen ? ' seen' : '') + (i === idx ? ' on' : '')}>
+                    <button type="button" className="tl-dot" disabled={locked} aria-pressed={seen} aria-label={seen ? `Mark lesson ${i + 1} as not watched` : `Mark lesson ${i + 1} as watched`} title={seen ? 'Watched · tap to undo' : 'Mark as watched'}
+                      onClick={() => set({ watched: Object.assign({}, s.watched, { [k]: !seen }) })}>
+                      {seen ? <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg> : null}
+                    </button>
+                    <button type="button" className="tl-body" disabled={locked} style={{ opacity: locked ? 0.45 : 1 }}
+                      onClick={() => set({ lessonSel: Object.assign({}, s.lessonSel, { [cid]: i }), playing: false, activeCue: null })}>
+                      <span className="tl-n">{`Lesson ${i + 1}`}</span>
+                      <span style={{ fontWeight: 500, fontSize: 15 }}>{l.title}</span>
+                      <span className="muted" style={{ fontSize: 12.5 }}>{status}{nq ? ` · ${nq} question${nq > 1 ? 's' : ''}` : ''}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
         )}
       </div>

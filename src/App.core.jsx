@@ -2,8 +2,10 @@ import React from 'react';
 import { S } from './style.js';
 import { CoursePlayer, LessonEditor, DEFAULT_CUES } from './extra.jsx';
 import { ClassSpace, DEFAULT_WORK } from './classroom.jsx';
+import { CoursesPage, TeacherPage, MyCourses, ProfileModal, CURRICULA, EXAMS, EXAM_LONG, gradeLabel, includesText, courseTabs, IncludesRow, MalzamaTab } from './catalog.jsx';
 import { setLang, getLang } from './i18n.js';
 import { AuthButton, AccountsAdmin } from './auth.jsx';
+import { saveProfile } from './accounts.js';
 import { BrandMark } from './brand.jsx';
 import { HowItWorks, WHATSAPP, Icon, TeacherPhoto, TeachersSection, FeaturesFaq, Modals, TEACHERS, CourseThumb } from './home.jsx';
 
@@ -45,7 +47,7 @@ class Core extends React.Component {
       const key = s.playKey; const [cid, li] = key.split('-');
       const durs = cid === 'p1' ? [540, 600, 660, 480, 570, 720] : null;
       const dur = durs ? durs[Number(li)] : 540 + (Number(li) % 3) * 60;
-      const prev = s.pos[key] || 0; let nt = prev + 1;
+      const prev = s.pos[key] || 0; let nt = prev + (s.prate || 1);
       const cues = (s.cues[key] || []).slice().sort((a, b) => a.t - b.t);
       const hit = cues.findIndex((c, i) => !s.cueDone[key + '#' + i] && c.t > prev && c.t <= nt);
       if (hit >= 0) { nt = cues[hit].t; up.playing = false; up.activeCue = { key, i: hit }; up.cuePick = null; up.cueChecked = false; }
@@ -59,12 +61,17 @@ class Core extends React.Component {
     }
     if (Object.keys(up).length) this.setState(up);
   }
+  saveProfile(p) {
+    this.setState({ profile: p, askProfile: false, cf: { exams: p.exams, grade: p.grade, subject: null } });
+    saveProfile(p);
+  }
   mmss(x) { const m = Math.floor(x / 60), s = x % 60; return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
   fmt(n) { return 'IQD ' + Number(n).toLocaleString('en-US'); }
   set(o) { return () => this.setState(o); }
 
   data() {
-    const C = (id, year, qual, subject, title, short, code, teacher, price, topics, x) => Object.assign({ id, year, qual, subject, title, short, code, teacher, price, topics, lessons: 24, hours: '14 h', pages: 180, sheets: '8 worksheets', exams: '3 online exams', soon: false, tier: '' }, x || {});
+    // A course = a collection a teacher makes for one exam + subject. has = what it includes (see INCLUDES in catalog.jsx).
+    const C = (id, year, qual, subject, title, short, code, teacher, price, topics, x) => Object.assign({ id, year, grade: year ? year - 1 : null, qual, subject, title, short, code, teacher, price, topics, lessons: 24, hours: '14 h', pages: 180, sheets: '8 worksheets', exams: '3 online exams', soon: false, tier: '', has: ['videos', 'print', 'homework', 'exams'] }, x || {});
     const igA = '12 months from purchase';
     const courses = [
       C('ma10', 10, 'IGCSE', 'Maths', 'Mathematics A · Year 10', 'Maths A Y10', '4MA1', 'Rana Aziz', 120000, ['Number', 'Algebra', 'Sequences', 'Graphs', 'Geometry', 'Ratio and proportion'], { tier: 'Higher' }),
@@ -87,7 +94,16 @@ class Core extends React.Component {
       C('bs12', 12, 'IAS', 'Business', 'Business Unit 1', 'Bus U1', 'WBS11/01', 'To be announced', 150000, ['Marketing and people'], { soon: true }),
       C('p3', 13, 'IAL', 'Maths', 'Pure Mathematics 3', 'P3', 'WMA13/01', 'Omar Khalil', 150000, ['Algebraic fractions', 'Functions', 'Exponentials and logarithms', 'Trigonometry', 'Differentiation', 'Integration', 'Numerical methods'], { exams: '2 online exams + full unit mock' }),
       C('p4', 13, 'IAL', 'Maths', 'Pure Mathematics 4', 'P4', 'WMA14/01', 'Sara Haddad', 150000, ['Partial fractions', 'Binomial expansion', 'Parametric equations', 'Differentiation', 'Integration', 'Vectors', 'Proof'], { exams: '2 online exams + full unit mock' }),
-      C('s2', 13, 'IAL', 'Maths', 'Statistics 2', 'S2', 'WST02/01', 'Lina Farouk', 150000, ['Binomial and Poisson distributions', 'Continuous random variables', 'Continuous distributions', 'Hypothesis testing'], { lessons: 20, exams: '2 online exams + full unit mock' })
+      C('s2', 13, 'IAL', 'Maths', 'Statistics 2', 'S2', 'WST02/01', 'Lina Farouk', 150000, ['Binomial and Poisson distributions', 'Continuous random variables', 'Continuous distributions', 'Hypothesis testing'], { lessons: 20, exams: '2 online exams + full unit mock' }),
+      C('ma11x', 11, 'IGCSE', 'Maths', 'Mathematics A · Exam practice', 'Maths A practice', '4MA1', 'Sara Haddad', 90000, ['Past paper walkthroughs', 'Problem solving', 'Timed mock 1', 'Timed mock 2'], { tier: 'Higher', lessons: 12, has: ['videos', 'digital', 'exams'] }),
+      // American curriculum
+      C('apcalc', null, 'AP', 'Maths', 'AP Calculus AB', 'AP Calc AB', 'AP Calculus AB', 'Omar Khalil', 160000, ['Limits and continuity', 'Derivatives', 'Applications of derivatives', 'Integrals', 'Differential equations', 'Applications of integrals'], { grade: 12, has: ['videos', 'digital', 'homework', 'exams'] }),
+      C('satm', null, 'SAT', 'Maths', 'SAT Math', 'SAT Math', 'Digital SAT', 'Sara Haddad', 140000, ['Algebra', 'Advanced math', 'Problem solving and data', 'Geometry and trigonometry', 'Full practice tests'], { grade: 11, has: ['videos', 'digital', 'exams'] }),
+      C('apphys', null, 'AP', 'Physics', 'AP Physics 1', 'AP Phys 1', 'AP Physics 1', 'Yousif Adel', 160000, ['Kinematics', 'Forces', 'Energy', 'Momentum', 'Rotation', 'Oscillations'], { grade: 11, has: ['videos', 'digital', 'homework', 'exams'] }),
+      // Iraqi curriculum (ministerial exams)
+      C('iqma12', null, 'IQ12', 'Maths', 'Mathematics · 6th preparatory', 'Maths 6th prep', 'Scientific branch', 'Rana Aziz', 100000, ['Complex numbers', 'Conic sections', 'Derivatives', 'Integration', 'Differential equations'], { grade: 12, has: ['videos', 'print', 'exams'] }),
+      C('iqph12', null, 'IQ12', 'Physics', 'Physics · 6th preparatory', 'Physics 6th prep', 'Scientific branch', 'Yousif Adel', 100000, ['Capacitors', 'Electromagnetic induction', 'Alternating current', 'Electromagnetic waves', 'Quantum physics'], { grade: 12, has: ['videos', 'print', 'homework'] }),
+      C('iqch9', null, 'IQ9', 'Chemistry', 'Chemistry · 3rd intermediate', 'Chem 3rd int.', 'Ministerial exam', 'Ali Kareem', 60000, ['Chemical bonds', 'Acids and bases', 'Salts', 'Carbon chemistry'], { grade: 9, lessons: 0, has: ['print', 'exams'] })
     ];
     const bundles = [
       { id: 'b10', tag: 'Year 10 · IGCSE', title: 'Year 10 Subject Bundle · Mathematics A', units: ['ma10'], price: 110000, extra: 'Includes the Year 10 course with all its worksheets and chapter tests.' },
@@ -113,7 +129,7 @@ class Core extends React.Component {
     const course = (c) => {
       const owned = !!s.owned[c.id];
       return Object.assign({}, c, {
-        qualLabel: qualName[c.qual], yearLabel: 'Year ' + c.year, tierLabel: c.tier ? ' · ' + c.tier + ' tier' : '',
+        qualLabel: EXAM_LONG[c.qual], yearLabel: gradeLabel(c), tierLabel: c.tier ? ' · ' + c.tier + ' tier' : '',
         access: c.qual === 'IGCSE' ? '12 months' : 'Until your next sitting + 12 months',
         priceLabel: c.soon ? 'Coming soon' : owned ? 'Owned' : fmt(c.price),
         badge: c.soon ? 'Coming soon' : owned ? 'Owned' : c.qual, badgeCls: c.soon ? 'chip o' : owned ? 'chip d' : 'chip a',
@@ -158,13 +174,14 @@ class Core extends React.Component {
     const isStudent = s.role === 'student';
     const enrolled = Object.keys(s.owned).length > 0;
     const navDefs = isStudent
-      ? [['Home', 'home'], ['Years', 'year'], ['Courses', 'courses'], ['Teachers', 'teachers'], ['Bundles', 'bundles']].concat(enrolled ? [['Class', 'class'], ['My learning', 'my']] : [])
+      ? [['Home', 'home'], ['Courses', 'courses'], ['Bundles', 'bundles'], ['My courses', 'mycourses']].concat(enrolled ? [['Class', 'class']] : [])
       : s.role === 'teacher' ? [['Teacher dashboard', 'teacher'], ['Class', 'class']] : s.role === 'follow' ? [['Follow-up queue', 'follow']] : [['Admin', 'admin']];
-    const viewGroup = { course: 'courses', bundle: 'bundles', checkout: 'courses', paid: 'my', lesson: 'my', tools: 'my' };
+    const viewGroup = { course: 'courses', tutor: 'courses', bundle: 'bundles', checkout: 'courses', paid: 'mycourses', lesson: 'mycourses', tools: 'mycourses', my: 'mycourses' };
     const curNav = viewGroup[s.view] || s.view;
     const navs = navDefs.map(([label, v]) => ({ label, cls: curNav === v ? 'on' : '', go: go(v) }));
     const icons = { home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z', year: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', sections: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M15.5 8.5l-2 5-5 2 2-5z', courses: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5', class: 'M4 5h16v11H9l-5 4z M8 9h8 M8 12h5', teacher: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', my: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 3.6-7 8-7s8 3 8 7', bundles: 'M12 3l9 4.5-9 4.5-9-4.5z M3 12l9 4.5 9-4.5 M3 16.5l9 4.5 9-4.5' };
-    const mtabs = (isStudent ? [['Home', 'home'], ['Years', 'year'], ['Courses', 'courses'], ['Bundles', 'bundles']].concat(Object.keys(s.owned).length ? [['Class', 'class']] : [], [['Learning', 'my']]) : s.role === 'teacher' ? [['Dashboard', 'teacher'], ['Class', 'class']] : []).map(([label, v]) => ({ label, icon: icons[v], cls: curNav === v ? 'on' : '', go: go(v) }));
+    icons.mycourses = icons.my || icons.courses; icons.bundles = icons.bundles || icons.courses;
+    const mtabs = (isStudent ? [['Home', 'home'], ['Courses', 'courses'], ['My courses', 'mycourses']].concat(Object.keys(s.owned).length ? [['Class', 'class']] : [], [['Bundles', 'bundles']]) : s.role === 'teacher' ? [['Dashboard', 'teacher'], ['Class', 'class']] : []).map(([label, v]) => ({ label, icon: icons[v], cls: curNav === v ? 'on' : '', go: go(v) }));
     const roles = [['Student', 'student', 'home'], ['Teacher', 'teacher', 'teacher'], ['Follow-up', 'follow', 'follow'], ['Admin', 'admin', 'admin']].map(([label, r, v]) => ({ label, cls: s.role === r ? 'on' : '', go: () => this.state.account && this.state.account.role === 'admin' && this.setState({ role: r, view: v }) }));
 
     // Course page
@@ -186,13 +203,13 @@ class Core extends React.Component {
       priceText: fmt(cc.price), lessonList,
       ipLabel: owned ? (hasIP ? 'Added' : 'Not added · IQD 50,000') : 'Optional · IQD 50,000',
       noIP: !hasIP, hasIP,
-      includes: [cc.lessons + ' video lessons (' + cc.hours + ')', 'Printed Study Guide · ' + cc.pages + ' pages, with QR codes to video explanations', cc.sheets, 'Homework marked by ' + cc.teacher, cc.exams + ', marked by your teacher', 'Optional in-person exams · +IQD 50,000'],
+      includes: includesText(cc),
       inBundles: bundles.filter((b) => b.units.includes(cc.id)),
       buy: () => this.setState({ cart: [{ kind: 'course', id: cc.id, ip: {} }], view: 'checkout' }),
       addIP: () => this.setState({ cart: [{ kind: 'ip', id: cc.id, ip: { [cc.id]: true } }], view: 'checkout' }),
-      backYear: go('year', { year: cc.year })
+      backYear: go('courses')
     });
-    const ctabs = [['Lessons', 'lessons'], ['Homework', 'homework'], ['Exams', 'exams'], ['In-person', 'inperson'], ['Progress', 'progress']].map(([label, v]) => ({ label, cls: s.ctab === v ? 'on' : '', go: this.set({ ctab: v }) }));
+    const ctabs = courseTabs(cc).map(([label, v]) => ({ label, cls: s.ctab === v ? 'on' : '', go: this.set({ ctab: v }) }));
 
     // Homework
     const stMap = { due: ['Due', 'chip a'], submitted: ['Submitted', 'chip'], returned: ['Returned · try again', 'chip o'], marked: ['Marked', 'chip d'] };
@@ -407,7 +424,7 @@ class Core extends React.Component {
       trackTabs: sm([['Medical', 'Medical'], ['Engineering', 'Engineering'], ['Business', 'Business']], 'track'),
       secYearTabs: sm([['Year 10', 10], ['Year 11', 11], ['Year 12', 12], ['Year 13', 13]], 'secYear'),
       track: tr, trackRows, quals,
-      c0, ctabs, tabLessons: s.ctab === 'lessons', tabHomework: s.ctab === 'homework', tabExams: s.ctab === 'exams', tabInperson: s.ctab === 'inperson', tabProgress: s.ctab === 'progress',
+      c0, ctabs, tabLessons: s.ctab === 'lessons' && courseTabs(cc).some(([, v]) => v === 'lessons'), tabMalzama: s.ctab === 'malzama' || (s.ctab === 'lessons' && !courseTabs(cc).some(([, v]) => v === 'lessons')), tabHomework: s.ctab === 'homework', tabExams: s.ctab === 'exams', tabInperson: s.ctab === 'inperson', tabProgress: s.ctab === 'progress',
       hwEmpty: hwAll.length === 0, hwHas: hwAll.length > 0, hwShown, hwSel: !!hSel, hwNoSel: !hSel, h0,
       hwFilters: Object.keys(hwF).map((f) => ({ label: f, cls: s.hwFilter === f ? 'on' : '', go: this.set({ hwFilter: f }) })),
       helpSrcs: helpOpts.map((label, i) => ({ label, cls: s.helpSrc === i ? 'on' : '', go: this.set({ helpSrc: i }) })),
@@ -466,7 +483,7 @@ class Core extends React.Component {
 
 export default class App extends Core {
   render() {
-    const { isBundles, courses_live, accent, tint, navs, mtabs, roles, years, cy, yearTabs, featured, homeBundles, bundles, teachers, achievements, isHome, isYear, isSections, isCourses, isCourse, isBundle, isLesson, isCheckout, isPaid, isMy, isTools, isTeacher, isFollow, isAdmin, goHome, goCourses, goMy, goTools, openFree, openLesson, openHw, openExam, buyP1, q, onQ, yearCourses, noYearCourses, allShown, noneShown, filterTabs, secModes, secIsYear, secIsQual, secIsTrack, trackTabs, secYearTabs, track, trackRows, quals, c0, ctabs, tabLessons, tabHomework, tabExams, tabInperson, tabProgress, hwEmpty, hwHas, hwShown, hwSel, hwNoSel, h0, hwFilters, helpSrcs, helpText, onHelp, sendHelp, helpStatus, examNA, examReady, examRunning, examSubmitted, examMarked, startExam, exClock, exSaved, q1opts, q2opts, a3, onA3, onA4, a4Label, askSubmit, cancelSubmit, exConfirm, confirmText, submitExam, res, exFb, onExFb, startRecheck, sessions, prog, b0, cartRows, cartEmpty, cartTotalText, sumRows, deliveryTabs, deliveryNote, pay, paidText, lessonEyebrow, lessonIsFree, ttCues, c0teacher, vidState, caption, board, playing, notPlaying, playLabel, togglePlay, vidPct, tLabel,  qShown, lq, lqFeedback, lqNoPick, lqVerdict, checkLq, resume, myEmpty, myHas, live, nextHw, examMeta, fixText, tasks, hasTasks, myCourses, myBundles, myBookings, hasBookings, toolTabs, tMistakes, tPlanner, tResit, tWhere, tArabic, tParent, mistakes, freshOpts, freshFb, sittings, plan, diag, diagLabel, runDiag, diagRows, wlLines, wlDone, wlFb, glossary, arabic, arabicStr, arabicSw, toggleArabic, parent, parentStr, parentSw, toggleParent, parentHw, parentFocus, tTabs, ttSubs, ttCreate, ttCourses, subs, revExam, revHw, revRows, rh, revNone, revHint, publishExam, nh, tCourses, liveReq, liveBtn, scheduleLive, fuQueue, weak, requestLive, liveReqLabel, aTabs, atCat, atPrices, atPurch, atBook, adminYears, adminBundles, purchases, adminBookings, noAdminBookings } = this.renderVals();
+    const { isBundles, courses_live, accent, tint, navs, mtabs, roles, years, cy, yearTabs, featured, homeBundles, bundles, teachers, achievements, isHome, isYear, isSections, isCourses, isCourse, isBundle, isLesson, isCheckout, isPaid, isMy, isTools, isTeacher, isFollow, isAdmin, goHome, goCourses, goMy, goTools, openFree, openLesson, openHw, openExam, buyP1, q, onQ, yearCourses, noYearCourses, allShown, noneShown, filterTabs, secModes, secIsYear, secIsQual, secIsTrack, trackTabs, secYearTabs, track, trackRows, quals, c0, ctabs, tabLessons, tabMalzama, tabHomework, tabExams, tabInperson, tabProgress, hwEmpty, hwHas, hwShown, hwSel, hwNoSel, h0, hwFilters, helpSrcs, helpText, onHelp, sendHelp, helpStatus, examNA, examReady, examRunning, examSubmitted, examMarked, startExam, exClock, exSaved, q1opts, q2opts, a3, onA3, onA4, a4Label, askSubmit, cancelSubmit, exConfirm, confirmText, submitExam, res, exFb, onExFb, startRecheck, sessions, prog, b0, cartRows, cartEmpty, cartTotalText, sumRows, deliveryTabs, deliveryNote, pay, paidText, lessonEyebrow, lessonIsFree, ttCues, c0teacher, vidState, caption, board, playing, notPlaying, playLabel, togglePlay, vidPct, tLabel,  qShown, lq, lqFeedback, lqNoPick, lqVerdict, checkLq, resume, myEmpty, myHas, live, nextHw, examMeta, fixText, tasks, hasTasks, myCourses, myBundles, myBookings, hasBookings, toolTabs, tMistakes, tPlanner, tResit, tWhere, tArabic, tParent, mistakes, freshOpts, freshFb, sittings, plan, diag, diagLabel, runDiag, diagRows, wlLines, wlDone, wlFb, glossary, arabic, arabicStr, arabicSw, toggleArabic, parent, parentStr, parentSw, toggleParent, parentHw, parentFocus, tTabs, ttSubs, ttCreate, ttCourses, subs, revExam, revHw, revRows, rh, revNone, revHint, publishExam, nh, tCourses, liveReq, liveBtn, scheduleLive, fuQueue, weak, requestLive, liveReqLabel, aTabs, atCat, atPrices, atPurch, atBook, adminYears, adminBundles, purchases, adminBookings, noAdminBookings } = this.renderVals();
     return (
 <div className="main" style={S(`--accent: ${accent}; --tint: ${tint}; width: 100%; min-height: 100vh; background: #ffffff; color: #16223A; font-family: 'Hanken Grotesk', Arial, sans-serif; font-size: 17px; line-height: 1.6; overflow-x: clip; -webkit-font-smoothing: antialiased`)}>
 
@@ -563,15 +580,15 @@ export default class App extends Core {
     </section>
 
     <section className="sec band intro">
-      <h2 className="h2">Start with your year.</h2>
-      <div className="g4 yrs">
-        {(years || []).map((y, _i) => <React.Fragment key={_i}>
-          <button type="button" className="card ccard" onClick={y.go}>
-            <span className="eyebrow">{y.tag}</span>
-            <h3 style={S(`font-size: 26px; letter-spacing: -0.03em`)}>{y.title}</h3>
-            <span className="row between" style={S(`font-size: 13px; color: #5B6478`)}><span>{y.count}</span><span style={S(`color: ${accent}; font-weight: 500`)}>Open <Icon name="next" size={14} className="flip" /></span></span>
+      <h2 className="h2">Find your courses.</h2>
+      <div className="g3 yrs">
+        {CURRICULA.map((cu) => (
+          <button key={cu.id} type="button" className="card ccard" onClick={() => this.setState({ view: 'courses', cf: { exams: cu.exams, grade: 'all', subject: null } })}>
+            <span className="eyebrow">{cu.note}</span>
+            <h3 style={S(`font-size: 24px; letter-spacing: -0.03em`)}>{cu.label}</h3>
+            <span className="row between" style={S(`font-size: 13px; color: #5B6478`)}><span>{cu.exams.map((e) => EXAMS[e]).join(' · ')}</span><span style={S(`color: ${accent}; font-weight: 500`)}>Open <Icon name="next" size={14} className="flip" /></span></span>
           </button>
-        </React.Fragment>)}
+        ))}
       </div>
     </section>
 
@@ -580,13 +597,12 @@ export default class App extends Core {
       <p className="lead muted">No account needed.</p>
       <div className="row" style={S(`justify-content: center; gap: 12px`)}>
         <button type="button" className="btn btn-p" onClick={openFree}><Icon name="play" size={14} fill="currentColor" />Start the free lesson</button>
-        <button type="button" className="btn btn-w" onClick={() => this.setState({ view: 'teachers' })}>Meet the teachers</button>
+        <button type="button" className="btn btn-w" onClick={() => this.setState({ view: 'courses' })}>Meet the teachers</button>
       </div>
     </section>
   </> : null}
 
   {/* ============ TEACHERS / QUESTIONS (moved off the home page) ============ */}
-  {this.state.view === 'teachers' ? <TeachersSection app={this} page /> : null}
   {this.state.view === 'faq' ? <FeaturesFaq app={this} page /> : null}
 
   {/* ============ YEAR ============ */}
@@ -688,50 +704,21 @@ export default class App extends Core {
   </> : null}
 
   {/* ============ COURSES & BUNDLES ============ */}
-  {(isCourses) ? <>
-    <section className="sec" style={S(`padding-top: 40px`)}>
-      <div className="stack" style={S(`gap: 8px`)}><h1 className="h1">Courses &amp; bundles</h1><p className="lead">Buy one unit, a full year, or the whole route. One-time payment.</p></div>
-      <div className="row between">
-        <div className="seg" role="tablist" aria-label="Filter by year">
-          {(filterTabs || []).map((f, _i) => <React.Fragment key={_i}><button type="button" role="tab" className={f.cls} onClick={f.go}>{f.label}</button></React.Fragment>)}
-        </div>
-        <label className="field full-s" style={S(`flex: 0 1 360px`)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input type="search" aria-label="Search courses" placeholder="Course or paper code, e.g. P1, WMA11/01" value={q} onChange={onQ} /></label>
-      </div>
-      <div className="g3">
-        {(allShown || []).map((c, _i) => <React.Fragment key={_i}>
-          <button type="button" className="card ccard" onClick={c.open}><CourseThumb c={c} />
-            {c.badge !== c.qual ? <span className={c.badgeCls} style={S(`align-self: flex-start`)}>{c.badge}</span> : null}
-            <h3 className="h3">{c.title}</h3>
-            <p className="muted" style={S(`font-size: 14px`)}>{c.qual} · {c.yearLabel}{c.tierLabel} · {c.code}</p>
-            <div className="row between" style={S(`padding-top: 12px; border-top: 1px solid #E3EAF3; font-size: 14px`)}><span className="muted">{c.teacher}</span><span style={S(`font-weight: 500`)}>{c.priceLabel}</span></div>
-          </button>
-        </React.Fragment>)}
-      </div>
-      {(noneShown) ? <><div className="card pad muted" style={S(`text-align: center`)}>No courses match “{q}”. Try a subject like Maths, or a paper code like P1 or WST01.<div style={S(`margin-top: 12px`)}><button type="button" className="btn btn-sm btn-g" onClick={() => this.setState({ q: '' })}>Clear search</button></div></div></> : null}
-      <h2 className="h2" style={S(`margin-top: 20px`)}>Bundles</h2>
-      <div className="g3">
-        {(bundles || []).map((b, _i) => <React.Fragment key={_i}>
-          <button type="button" className="card ccard" onClick={b.open}>
-            <span className="eyebrow">{b.tag}</span>
-            <h3 className="h3">{b.title}</h3>
-            <p className="muted" style={S(`font-size: 14px; flex: 1`)}>{b.unitsLabel}</p>
-            <div className="row between" style={S(`padding-top: 12px; border-top: 1px solid #E3EAF3`)}><span style={S(`font-weight: 500`)}>{b.priceLabel}</span><span className={b.stateCls}>{b.stateLabel}</span></div>
-          </button>
-        </React.Fragment>)}
-      </div>
-    </section>
-  </> : null}
+  {(isCourses) ? <CoursesPage app={this} /> : null}
+  {this.state.view === 'tutor' ? <TeacherPage app={this} /> : null}
+  {this.state.view === 'mycourses' ? <MyCourses app={this} /> : null}
+  {this.state.askProfile ? <ProfileModal first={!this.state.profile} value={this.state.profile} onClose={() => this.setState({ askProfile: false })} onSave={(p) => this.saveProfile(p)} /> : null}
 
   {/* ============ COURSE PAGE ============ */}
   {(isCourse) ? <>
     <section className="sec" style={S(`padding-top: 32px`)}>
-      <button type="button" className="btn btn-sm btn-g" onClick={c0.backYear} style={S(`align-self: flex-start`)}><Icon name="back" size={16} className="flip" />{c0.yearLabel}</button>
+      <button type="button" className="btn btn-sm btn-g" onClick={c0.backYear} style={S(`align-self: flex-start`)}><Icon name="back" size={16} className="flip" />Courses</button>
       <div className="split">
         <div className="card" style={S(`padding: 32px; display: flex; flex-direction: column; gap: 14px`)}>
           <div className="row"><span className="chip">{c0.code}</span><span className="chip">{c0.qualLabel}</span><span className="chip">{c0.yearLabel}</span><span className={c0.badgeCls}>{c0.badge}</span></div>
           <h1 className="h1" style={S(`font-size: 42px`)}>{c0.title}</h1>
           <div className="row" style={S(`gap: 12px`)}><TeacherPhoto name={c0.teacher} size="48px" /><span className="stack" style={S(`gap: 0`)}><span className="muted" style={S(`font-size: 13px`)}>Your teacher</span><b style={S(`font-weight: 600`)}>{c0.teacher}</b></span></div>
-          <p className="lead">{c0.lessons} video lessons, a printed Study Guide, worksheets, homework and online exams.</p>
+          <IncludesRow c={c0} />
           <div className="row" style={S(`gap: 6px`)}>{(c0.topics || []).map((tp, _i) => <React.Fragment key={_i}><span className="chip">{tp}</span></React.Fragment>)}</div>
         </div>
         <div className="card" style={S(`padding: 24px; display: flex; flex-direction: column; gap: 14px`)}>
@@ -782,6 +769,7 @@ export default class App extends Core {
 
         {/* Lessons */}
         {tabLessons ? <CoursePlayer app={this} cid={c0.id} free={false} /> : null}
+        {tabMalzama ? <MalzamaTab app={this} c={c0} /> : null}
 
         {/* Homework */}
         {(tabHomework) ? <>
@@ -1269,7 +1257,7 @@ export default class App extends Core {
       <div className="stack" style={S(`gap: 6px`)}>
         <span style={S(`color: #fff; font-weight: 600`)}>Questions? WhatsApp: {WHATSAPP ? <a href={'https://wa.me/' + WHATSAPP} target="_blank" rel="noopener noreferrer" style={S(`text-decoration: underline`)}>+{WHATSAPP}</a> : '[WhatsApp number]'} · [Academy address]</span>
         <nav className="flinks" aria-label="More">
-          <button type="button" onClick={() => this.setState({ view: 'teachers' })}>Teachers</button>
+          <button type="button" onClick={() => this.setState({ view: 'courses' })}>Courses</button>
           <button type="button" onClick={() => this.setState({ view: 'faq' })}>Questions</button>
         </nav>
         <span>© 2026 Malazim. Not affiliated with Pearson. Pearson Edexcel names describe the qualifications taught.</span>

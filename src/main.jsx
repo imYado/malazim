@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.core.jsx';
 import './styles.css';
 import { initLang } from './i18n.js';
-import { current, subscribe } from './accounts.js';
+import { current, subscribe, saveProfile } from './accounts.js';
 
 // Who may see what: logged-out visitors and students see student pages; teachers their own tools; admins everything.
 const HOME_OF = { student: 'home', teacher: 'teacher', follow: 'follow', admin: 'admin' };
@@ -19,22 +19,25 @@ function guard(o, acc) {
 
 const SAVE_KEY = 'academy-demo-v1';
 const SAVED = ['role', 'owned', 'ip', 'hw', 'exStatus', 'a1', 'a2', 'a3', 'a4', 'mk', 'exFb', 'book', 'staff', 't', 'qDone', 'bms',
-  'tasks', 'fu', 'live', 'liveReq', 'helpSent', 'helpText', 'purchases', 'bp', 'sitting', 'arabic', 'parent', 'nh', 'nhPosted', 'lastPaid', 'pos', 'cues', 'cueDone', 'lessonSel', 'posts', 'exams', 'qwork', 'tutor', 'usedCodes'];
-const VIEWS = ['home', 'year', 'sections', 'courses', 'course', 'bundle', 'lesson', 'checkout', 'paid', 'bundles', 'my', 'tools', 'teacher', 'follow', 'admin', 'class', 'teachers', 'faq'];
+  'tasks', 'fu', 'live', 'liveReq', 'helpSent', 'helpText', 'purchases', 'bp', 'sitting', 'arabic', 'parent', 'nh', 'nhPosted', 'lastPaid', 'pos', 'cues', 'cueDone', 'lessonSel', 'posts', 'exams', 'qwork', 'watched', 'profile', 'cf', 'tutor', 'usedCodes'];
+const VIEWS = ['home', 'year', 'sections', 'courses', 'course', 'bundle', 'lesson', 'checkout', 'paid', 'bundles', 'my', 'tools', 'teacher', 'follow', 'admin', 'class', 'faq', 'tutor', 'mycourses'];
 
 function fromHash() {
   const [view, param, tab] = window.location.hash.replace(/^#\/?/, '').split('/');
+  if (view === 'year' || view === 'teachers') return { view: 'courses' }; // old pages now live in Courses
   if (!VIEWS.includes(view)) return { view: 'home' };
   const o = { view };
   if (view === 'year' && param) o.year = Number(param) || 12;
   if (view === 'course' && param) { o.cid = param; if (tab) o.ctab = tab; }
   if (view === 'bundle' && param) o.bid = param;
+  if (view === 'tutor' && param) o.tid = param;
   return o;
 }
 function toHash(s) {
   if (s.view === 'year') return '#/year/' + s.year;
   if (s.view === 'course') return '#/course/' + s.cid + '/' + s.ctab;
   if (s.view === 'bundle') return '#/bundle/' + s.bid;
+  if (s.view === 'tutor') return '#/tutor/' + s.tid;
   return '#/' + s.view;
 }
 
@@ -58,10 +61,19 @@ class Site extends App {
     this.unsub = subscribe((acc) => {
       const role = baseRole(acc);
       const keep = role === 'student' && !['teacher', 'follow', 'admin'].includes(this.state.view);
-      this.setState({ account: acc, role, view: keep ? this.state.view : HOME_OF[role] });
+      const o = { account: acc, role, view: keep ? this.state.view : HOME_OF[role] };
+      // students: use the grade and exams saved on the account, or ask for them once
+      if (acc && acc.role === 'student') {
+        if (acc.profile) { o.profile = acc.profile; if (!this.state.cf) o.cf = { exams: acc.profile.exams, grade: acc.profile.grade, subject: null }; }
+        else if (!this.state.profile) o.askProfile = true;
+        else saveProfile(this.state.profile);
+      }
+      this.setState(o);
     });
     window.addEventListener('popstate', this.onPop);
     this.onLang = () => this.forceUpdate();
+    this.onAskProfile = () => this.setState({ askProfile: true });
+    window.addEventListener('malazim-profile', this.onAskProfile);
     window.addEventListener('langchange', this.onLang);
     if (window.location.hash !== toHash(this.state)) window.history.replaceState(null, '', toHash(this.state));
   }
@@ -70,6 +82,7 @@ class Site extends App {
     window.removeEventListener('popstate', this.onPop);
     if (this.unsub) this.unsub();
     window.removeEventListener('langchange', this.onLang);
+    window.removeEventListener('malazim-profile', this.onAskProfile);
   }
   componentDidUpdate(prevProps, prev) {
     const s = this.state;

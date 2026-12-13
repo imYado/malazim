@@ -3,6 +3,7 @@ import { sql } from './_lib/db.js';
 import { handler, send, hashPassword, checkPassword, startSession, endSession, sessionUser, publicUser, newId } from './_lib/core.js';
 import { fieldsError, normUser, normPhone, normEmail, pwOk } from '../src/account-rules.js';
 
+const EXAM_IDS = ['IGCSE', 'IAS', 'IAL', 'SAT', 'AP', 'IQ9', 'IQ12'];
 const LOCK_AFTER = 10; const LOCK_MIN = 15;
 
 export default handler(async (req, res, b) => {
@@ -42,6 +43,18 @@ export default handler(async (req, res, b) => {
     if (!pwOk(b.password)) return send(res, 400, { error: 'The new password does not meet all the requirements yet.' });
     await sql`update users set pw = ${hashPassword(b.password)} where id = ${me.id}`;
     return send(res, 200, { ok: true });
+  }
+
+  if (b.action === 'profile') {
+    const me = await sessionUser(req);
+    if (!me) return send(res, 401, { error: 'Log in first.' });
+    const p = b.profile || {};
+    const grade = Number(p.grade);
+    const exams = Array.isArray(p.exams) ? Array.from(new Set(p.exams.filter((e) => EXAM_IDS.includes(e)))) : [];
+    if (!(grade >= 1 && grade <= 12) || !exams.length) return send(res, 400, { error: 'Choose your grade and at least one exam.' });
+    const profile = { grade, exams };
+    await sql`update users set profile = ${JSON.stringify(profile)}::jsonb where id = ${me.id}`;
+    return send(res, 200, { profile });
   }
 
   return send(res, 400, { error: 'Unknown action.' });

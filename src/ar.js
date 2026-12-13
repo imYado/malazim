@@ -289,7 +289,30 @@ const D = {
   'Follow-up queue': 'قائمة المتابعة', 'Queue': 'قائمة الانتظار', 'Missed exam': 'امتحان فائت', 'Missed the S1 chapter test on Tue 8 Dec': 'فاته اختبار فصل S1 يوم الثلاثاء 8 كانون الأول', 'Assign video': 'كلّفه بفيديو', 'Assign Study Guide': 'كلّفه بالملزمة', 'Assign recheck': 'كلّفه بإعادة فحص', 'Send to teacher': 'أرسل للمدرّس', 'Homework issue': 'مشكلة في الواجبات', 'Two homeworks overdue': 'واجبان متأخران', 'Repeated mistakes': 'أخطاء متكررة', 'Unanswered question': 'سؤال بلا رد',
   'Weak topics this week': 'المواضيع الضعيفة هذا الأسبوع', 'Integration · P1': 'التكامل · P1', 'Normal distribution · S1': 'التوزيع الطبيعي · S1', 'Inequalities · P1': 'المتباينات · P1', 'Sample counts for the demo.': 'أعداد تجريبية للعرض.', 'Ask teacher for live revision': 'اطلب من المدرّس مراجعة مباشرة', 'Sent to the teacher': 'أُرسل إلى المدرّس',
   'Academy settings': 'إعدادات الأكاديمية', 'Admin sections': 'أقسام الإدارة', 'Catalogue': 'الكتالوج', 'Bundle prices': 'أسعار الباقات', 'Purchases': 'المشتريات', 'Live courses': 'الدورات المتاحة', 'Materials': 'المواد', 'Videos · Study Guide · worksheets': 'فيديوهات · ملزمة · أوراق عمل', 'IQD': 'د.ع', 'Changes apply across the demo straight away.': 'تُطبّق التغييرات على الموقع فورًا.', 'Item': 'العنصر', 'Paid': 'مدفوع', 'Mark attended': 'سجّل الحضور', 'Saved': 'تم الحفظ',
-  'No bookings yet. Buy a course with the in-person add-on as the student, then book a session.': 'لا توجد حجوزات بعد. كطالب، اشترِ دورة مع إضافة الحضوري ثم احجز جلسة.', 'Year': 'الصف', 'Mark out of 40': 'الدرجة من 40'
+  'No bookings yet. Buy a course with the in-person add-on as the student, then book a session.': 'لا توجد حجوزات بعد. كطالب، اشترِ دورة مع إضافة الحضوري ثم احجز جلسة.', 'Year': 'الصف', 'Mark out of 40': 'الدرجة من 40',
+  // ---------- catalogue, profile, collections ----------
+  'British curriculum': 'المنهج البريطاني', 'American curriculum': 'المنهج الأمريكي', 'Iraqi curriculum': 'المنهج العراقي', 'Pearson Edexcel': 'بيرسون إدكسل', 'College Board': 'كوليج بورد', 'Ministry of Education': 'وزارة التربية',
+  'AS Level': 'AS Level', 'A Level': 'A Level', 'International AS Level': 'International AS Level', 'AP (Advanced Placement)': 'AP (المستوى المتقدم)',
+  '3rd intermediate': 'الثالث المتوسط', '6th preparatory': 'السادس الإعدادي', 'IGCSE · AS Level · A Level': 'IGCSE · AS Level · A Level', 'SAT · AP': 'SAT · AP', '3rd intermediate · 6th preparatory': 'الثالث المتوسط · السادس الإعدادي',
+  'Ministerial exam': 'الامتحان الوزاري', '3rd intermediate · ministerial exam': 'الثالث المتوسط · الامتحان الوزاري',
+  'Video lessons': 'دروس فيديو', 'Printed malzama': 'ملزمة مطبوعة', 'Digital malzama (PDF)': 'ملزمة إلكترونية (PDF)', 'Digital malzama': 'الملزمة الإلكترونية', 'Malzama': 'الملزمة', 'Worksheets': 'أوراق عمل', 'Live sessions': 'جلسات مباشرة',
+  'Digital malzama (PDF) to read on any device': 'ملزمة إلكترونية (PDF) تقرأها على أي جهاز', 'Live sessions with your teacher': 'جلسات مباشرة مع مدرّسك', '12 video lessons': '12 درس فيديو',
+  'Being delivered': 'قيد التوصيل', 'Ready to collect': 'جاهزة للاستلام',
+  'Read it on your phone or laptop. It opens in the app and can\'t be shared.': 'اقرأها على هاتفك أو حاسوبك. تُفتح داخل التطبيق ولا يمكن مشاركتها.', 'Open malzama (PDF)': 'افتح الملزمة (PDF)', "Demo: the teacher's PDF appears here once uploaded.": 'تجريبي: يظهر ملف المدرّس هنا بعد رفعه.', 'The teacher uploads the PDF': 'يرفع المدرّس ملف PDF',
+  '180 pages. Collect it from the academy or have it delivered. Scan the QR codes next to questions to open the video explanation.': '180 صفحة. استلمها من الأكاديمية أو نوصلها لك. امسح رموز QR بجانب الأسئلة لتفتح شرح الفيديو.',
+  'Welcome! What do you study?': 'أهلًا بك! ماذا تدرس؟', 'Your grade and exams': 'صفّك وامتحاناتك', 'My grade and exams': 'صفّي وامتحاناتي', "We'll show the courses made for you first. You can still see everything else.": 'سنعرض لك الدورات المناسبة لك أولًا، ويمكنك رؤية كل شيء آخر أيضًا.',
+  'Your grade': 'صفّك', 'Your school and exams': 'مدرستك وامتحاناتك', 'Pick a whole curriculum, or tick single exams.': 'اختر منهجًا كاملًا، أو حدّد امتحانات منفردة.', 'Show my courses': 'اعرض دوراتي', 'Later': 'لاحقًا',
+  'Find your courses.': 'اعثر على دوراتك.', 'Pick a teacher, or filter by exam and subject.': 'اختر مدرّسًا، أو صفِّ حسب الامتحان والمادة.', 'Made for you': 'مناسبة لك', 'Change': 'تغيير',
+  'See the courses made for you': 'شاهد الدورات المناسبة لك', 'Tell us your grade and the exams you take.': 'أخبرنا بصفّك والامتحانات التي تقدّمها.', 'Choose grade and exams': 'اختر الصف والامتحانات',
+  'Find a collection': 'ابحث عن مجموعة', 'Grade': 'الصف', 'All grades': 'كل الصفوف', 'Clear filters': 'مسح الفلاتر', 'All subjects': 'كل المواد', 'Subject': 'المادة', 'No collections match these filters yet.': 'لا توجد مجموعات تطابق هذه الفلاتر بعد.',
+  'Search a subject, teacher or code': 'ابحث عن مادة أو مدرّس أو رمز', 'Several collections together, for less.': 'عدة مجموعات معًا بسعر أقل.', 'Book a private session': 'احجز جلسة خاصة',
+  "Everything you've bought, with your progress.": 'كل ما اشتريته مع تقدّمك.', "You haven't bought a collection yet.": 'لم تشترِ أي مجموعة بعد.', 'Start with the courses made for you, or try a free lesson.': 'ابدأ بالدورات المناسبة لك، أو جرّب درسًا مجانيًا.', 'Browse courses': 'تصفّح الدورات', 'Study tools and progress': 'أدوات الدراسة والتقدّم',
+  'Mathematics A · Exam practice': 'الرياضيات A · تدريب على الامتحان', 'SAT Math': 'رياضيات SAT', 'AP Calculus AB': 'AP Calculus AB', 'AP Physics 1': 'AP Physics 1', 'IGCSE Maths': 'رياضيات IGCSE',
+  'Mathematics · 6th preparatory': 'الرياضيات · السادس الإعدادي', 'Physics · 6th preparatory': 'الفيزياء · السادس الإعدادي', 'Chemistry · 3rd intermediate': 'الكيمياء · الثالث المتوسط',
+  'Chemical bonds': 'الأواصر الكيميائية', 'Acids and bases': 'الحوامض والقواعد', 'Salts': 'الأملاح', 'Carbon chemistry': 'كيمياء الكاربون',
+  'Past paper walkthroughs': 'حل أسئلة السنوات السابقة', 'Problem solving': 'حل المسائل', 'Timed mock 1': 'امتحان تجريبي موقّت 1', 'Timed mock 2': 'امتحان تجريبي موقّت 2',
+  'Continue': 'تابع', 'Speed': 'السرعة', 'Normal': 'عادي', 'Speed and quality': 'السرعة والجودة', 'Mark as watched': 'علّم كمُشاهَد', 'Watched · tap to undo': 'تمت المشاهدة · اضغط للتراجع',
+  'Demo playback runs at 4× speed.': 'التشغيل التجريبي بسرعة 4×.', 'Hold the right side of the video for 2×. Saved moments show as orange marks on the bar.': 'اضغط مطولًا على الجهة اليمنى من الفيديو للتشغيل بسرعة 2×. تظهر اللحظات المحفوظة كعلامات برتقالية على الشريط.'
 };
 
 const MON = { Jan: 'كانون الثاني', Feb: 'شباط', Mar: 'آذار', Apr: 'نيسان', May: 'أيار', Jun: 'حزيران', Jul: 'تموز', Aug: 'آب', Sep: 'أيلول', Oct: 'تشرين الأول', Nov: 'تشرين الثاني', Dec: 'كانون الأول' };
@@ -298,8 +321,22 @@ const tr = (x) => D[x] ?? x;
 const date = (x) => x.replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/g, (d) => DAY[d]).replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, (m) => MON[m]);
 const yr = (n) => ({ 10: 'العاشر', 11: 'الحادي عشر', 12: 'الثاني عشر', 13: 'الثالث عشر' }[n] || n);
 
+const seg = (x) => { let m;
+  if ((m = x.match(/^Grade (\d+)$/))) return 'الصف ' + m[1];
+  if ((m = x.match(/^Year (\d+)$/))) return 'السنة ' + m[1];
+  if ((m = x.match(/^(\d+) videos?$/))) return m[1] + ' فيديو';
+  return D[x] ?? x; };
+
 export const AR = D;
 export const AR_RULES = [
+  [/^Grade (\d+)$/, 'الصف $1'],
+  [/^(\d+) collections?$/, (m, n) => n + (n === '1' ? ' مجموعة' : ' مجموعات')],
+  [/^(\d+) of (\d+) watched$/, 'شاهدت $1 من $2'],
+  [/^Lesson (\d+)$/, 'الدرس $1'],
+  [/^Mark lesson (\d+) as watched$/, 'علّم الدرس $1 كمُشاهَد'],
+  [/^Mark lesson (\d+) as not watched$/, 'علّم الدرس $1 كغير مُشاهَد'],
+  [/^(.+) · (\d+) years teaching$/, (m, s, n) => seg(s) + ' · ' + n + ' سنوات تدريس'],
+  [/^(Grade \d+|.+ · \d+ videos?|Grade \d+ · .+)$/, (m) => m.split(' · ').map(seg).join(' · ')],
   [/^Account @(.+) created\.$/, 'تم إنشاء الحساب @$1.'],
   [/^Question (\d+) · (Multiple choice|Connect|Fill the blanks|Written)$/, (m, n, t) => 'السؤال ' + n + ' · ' + ({ 'Multiple choice': 'اختيار من متعدد', Connect: 'توصيل', 'Fill the blanks': 'املأ الفراغات', Written: 'كتابي' })[t]],
   [/^Question (\d+)$/, 'السؤال $1'],
@@ -393,5 +430,6 @@ export const AR_RULES = [
   [/^Question added at ([\d:]+)\. Students will see it the next time they watch\.$/, 'أُضيف سؤال عند $1. سيراه الطلاب في المشاهدة القادمة.'],
   [/^Lesson (\d+) · (.+) \(([\d:]+)\)$/, (m, n, t, d) => 'الدرس ' + n + ' · ' + tr(t) + ' (' + d + ')'],
   [/^(.+?) \+ (.+)$/, (m) => (m.split(' + ').every((x) => D[x]) ? m.split(' + ').map((x) => D[x]).join(' + ') : m)],
-  [/^(\w+) · (.+)$/, (m, a, b) => (D[b] ? a + ' · ' + D[b] : m)]
+  [/^(\w+) · (.+)$/, (m, a, b) => (D[b] ? a + ' · ' + D[b] : m.split(' · ').map(seg).join(' · '))],
+  [/^[^·]+( · [^·]+)+$/, (m) => m.split(' · ').map(seg).join(' · ')]
 ];

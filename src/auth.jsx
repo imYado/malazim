@@ -162,6 +162,7 @@ export function AuthButton() {
           {menu ? (
             <span className="authmenu" role="menu">
               <span style={{ padding: '6px 10px 8px', display: 'flex', flexDirection: 'column', gap: 2 }}><bdi dir="ltr" data-noi18n style={{ fontWeight: 600 }}>@{acc.username}</bdi><span className="muted" style={{ fontSize: 13 }}>{`${ROLE_LABEL[acc.role]} account`}</span></span>
+              {acc.role === 'student' ? <button type="button" role="menuitem" onClick={() => { setMenu(false); window.dispatchEvent(new Event('malazim-profile')); }}>My grade and exams</button> : null}
               <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen('change'); }}>Change password</button>
               <button type="button" role="menuitem" onClick={() => { setMenu(false); logOut(); }}>Log out</button>
             </span>

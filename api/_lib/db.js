@@ -34,6 +34,7 @@ export function ensure() {
       expires_at timestamptz not null
     )`;
     await sql`create index if not exists sessions_user on sessions(user_id)`;
+    await sql`alter table users add column if not exists profile jsonb`;
     const u = String(process.env.ADMIN_USERNAME || '').trim().replace(/^@+/, '').toLowerCase();
     const ph = String(process.env.ADMIN_PHONE || '').trim();
     const pw = String(process.env.ADMIN_PASSWORD_HASH || '').trim();

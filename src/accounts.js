@@ -151,6 +151,7 @@ const setMe = (u) => { cache.me = u || null; emit(); };
 if (MODE === 'api' && typeof window !== 'undefined') call('/api/auth', 'GET').then((d) => setMe(d.user));
 
 const API = {
+  async saveProfile(profile) { if (!cache.me) return ''; const d = await call('/api/auth', 'POST', { action: 'profile', profile }); if (!d.error) { cache.me = Object.assign({}, cache.me, { profile: d.profile }); } return d.error || ''; },
   current: () => cache.me,
   all: () => cache.users,
   async signUp(f) { const err = fieldsError(f, false); if (err) return err; const d = await call('/api/auth', 'POST', Object.assign({ action: 'signup' }, f)); if (d.error) return d.error; setMe(d.user); return ''; },
@@ -162,7 +163,12 @@ const API = {
   async adminSetRole(id, role) { const d = await call('/api/users', 'PATCH', { id, role }); if (!d.error) await loadAll(); return d.error || ''; },
   async adminRemove(id) { const d = await call('/api/users', 'DELETE', { id }); if (!d.error) await loadAll(); return d.error || ''; }
 };
-const LOCAL = { current: L_current, all: L_all, signUp: L_signUp, logIn: L_logIn, logOut: L_logOut, changePassword: L_changePassword, createAccount: L_createAccount, adminSetPassword: L_adminSetPassword, adminSetRole: L_adminSetRole, adminRemove: L_adminRemove };
+function L_saveProfile(profile) {
+  const me = L_current(); if (!me) return '';
+  write(read().map((a) => (a.id === me.id ? Object.assign({}, a, { profile }) : a)));
+  return '';
+}
+const LOCAL = { saveProfile: L_saveProfile, current: L_current, all: L_all, signUp: L_signUp, logIn: L_logIn, logOut: L_logOut, changePassword: L_changePassword, createAccount: L_createAccount, adminSetPassword: L_adminSetPassword, adminSetRole: L_adminSetRole, adminRemove: L_adminRemove };
 const B = MODE === 'api' ? API : LOCAL;
 
 export function current() { return B.current(); }
@@ -180,3 +186,4 @@ export const createAccount = (f, r) => B.createAccount(f, r);
 export const adminSetPassword = (id, pw) => B.adminSetPassword(id, pw);
 export const adminSetRole = (id, r) => Promise.resolve(B.adminSetRole(id, r));
 export const adminRemove = (id) => Promise.resolve(B.adminRemove(id));
+export const saveProfile = (p) => Promise.resolve(B.saveProfile(p));
