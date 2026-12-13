@@ -3,7 +3,7 @@ import { S } from './style.js';
 import { CoursePlayer, LessonEditor, DEFAULT_CUES } from './extra.jsx';
 import { ClassSpace, DEFAULT_WORK } from './classroom.jsx';
 import { setLang, getLang } from './i18n.js';
-import { AuthButton } from './auth.jsx';
+import { AuthButton, AccountsAdmin } from './auth.jsx';
 import { BrandMark } from './brand.jsx';
 import { HowItWorks, WHATSAPP, Icon, TeacherPhoto, TeachersSection, FeaturesFaq, Modals, TEACHERS, CourseThumb } from './home.jsx';
 
@@ -33,7 +33,7 @@ class Core extends React.Component {
       book: {}, staff: {}, staffDraft: {},
       tTab: 'subs', rev: null, nh: { title: 'Integration practice', due: '2026-12-24', page: 'p.31, Q1–6', lesson: 'Lesson 6 · Integration' }, nhPosted: false,
       liveReq: false, live: false, fu: {}, tasks: [],
-      aTab: 'cat', bp: {},
+      aTab: 'accounts', bp: {},
       tool: 'mistakes', fresh: null, sitting: 'May/June 2027', diag: false, wl: null, arabic: false, parent: false
     };
   }
@@ -165,7 +165,7 @@ class Core extends React.Component {
     const navs = navDefs.map(([label, v]) => ({ label, cls: curNav === v ? 'on' : '', go: go(v) }));
     const icons = { home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z', year: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', sections: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M15.5 8.5l-2 5-5 2 2-5z', courses: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5', class: 'M4 5h16v11H9l-5 4z M8 9h8 M8 12h5', teacher: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', my: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 3.6-7 8-7s8 3 8 7', bundles: 'M12 3l9 4.5-9 4.5-9-4.5z M3 12l9 4.5 9-4.5 M3 16.5l9 4.5 9-4.5' };
     const mtabs = (isStudent ? [['Home', 'home'], ['Years', 'year'], ['Courses', 'courses'], ['Bundles', 'bundles']].concat(Object.keys(s.owned).length ? [['Class', 'class']] : [], [['Learning', 'my']]) : s.role === 'teacher' ? [['Dashboard', 'teacher'], ['Class', 'class']] : []).map(([label, v]) => ({ label, icon: icons[v], cls: curNav === v ? 'on' : '', go: go(v) }));
-    const roles = [['Student', 'student', 'home'], ['Teacher', 'teacher', 'teacher'], ['Follow-up', 'follow', 'follow'], ['Admin', 'admin', 'admin']].map(([label, r, v]) => ({ label, cls: s.role === r ? 'on' : '', go: () => this.setState({ role: r, view: v }) }));
+    const roles = [['Student', 'student', 'home'], ['Teacher', 'teacher', 'teacher'], ['Follow-up', 'follow', 'follow'], ['Admin', 'admin', 'admin']].map(([label, r, v]) => ({ label, cls: s.role === r ? 'on' : '', go: () => this.state.account && this.state.account.role === 'admin' && this.setState({ role: r, view: v }) }));
 
     // Course page
     const cc = course(byId[s.cid]);
@@ -453,7 +453,7 @@ class Core extends React.Component {
       liveReq: s.liveReq, liveBtn: s.live ? 'Live session scheduled' : 'Schedule live revision', scheduleLive: this.set({ live: true }),
       fuQueue, weak: [['Integration · P1', 12, 60], ['Normal distribution · S1', 7, 35], ['Inequalities · P1', 5, 25]].map(([name, n, w]) => ({ name, n: n + ' students', w: w + '%' })),
       requestLive: this.set({ liveReq: true }), liveReqLabel: s.liveReq ? 'Sent to the teacher' : 'Ask teacher for live revision',
-      aTabs: sm([['Catalogue', 'cat'], ['Bundle prices', 'prices'], ['Purchases', 'purch'], ['In-person bookings', 'book']], 'aTab'),
+      aTabs: sm([['Accounts', 'accounts'], ['Catalogue', 'cat'], ['Bundle prices', 'prices'], ['Purchases', 'purch'], ['In-person bookings', 'book']], 'aTab'),
       atCat: s.aTab === 'cat', atPrices: s.aTab === 'prices', atPurch: s.aTab === 'purch', atBook: s.aTab === 'book',
       adminYears: years.map((y) => ({ title: y.title, qual: y.qual, live: courses.filter((c) => c.year === y.n && !c.soon).length, soon: courses.filter((c) => c.year === y.n && c.soon).length })),
       adminBundles: bundles.map((b) => ({ title: b.title, price: b.price, set: (e) => this.setState({ bp: Object.assign({}, this.state.bp, { [b.id]: e.target.value }) }) })),
@@ -1243,6 +1243,7 @@ export default class App extends Core {
     <section className="sec" style={S(`padding-top: 36px`)}>
       <div className="stack" style={S(`gap: 6px`)}><h1 className="h1" style={S(`font-size: 40px`)}>Academy settings</h1></div>
       <div className="seg" role="tablist" aria-label="Admin sections">{(aTabs || []).map((t, _i) => <React.Fragment key={_i}><button type="button" role="tab" className={t.cls} onClick={t.go}>{t.label}</button></React.Fragment>)}</div>
+      {this.state.aTab === 'accounts' ? <AccountsAdmin /> : null}
       {(atCat) ? <>
         <div className="card scroll"><table className="tbl"><thead><tr><th>Year</th><th>Qualification</th><th>Live courses</th><th>Coming soon</th></tr></thead><tbody>{(adminYears || []).map((y, _i) => <React.Fragment key={_i}><tr><td>{y.title}</td><td>{y.qual}</td><td>{y.live}</td><td>{y.soon}</td></tr></React.Fragment>)}</tbody></table></div>
         <div className="card scroll"><table className="tbl"><thead><tr><th>Teacher</th><th>Courses</th><th>Materials</th></tr></thead><tbody>{(teachers || []).map((t, _i) => <React.Fragment key={_i}><tr><td>{t.name}</td><td>{t.units}</td><td>Videos · Study Guide · worksheets</td></tr></React.Fragment>)}</tbody></table></div>
@@ -1273,8 +1274,8 @@ export default class App extends Core {
         </nav>
         <span>© 2026 Malazim. Not affiliated with Pearson. Pearson Edexcel names describe the qualifications taught.</span>
       </div>
-      {/* demo role switch: only while developing locally, or with ?demo in the address */}
-      {/localhost|127\.0\.0\.1/.test(window.location.hostname) || /[?&]demo/.test(window.location.search) ? <div className="row" style={S(`gap: 10px`)}>
+      {/* role switch: admin accounts can view the site as any role */}
+      {this.state.account && this.state.account.role === 'admin' ? <div className="row" style={S(`gap: 10px`)}>
         <span>View as</span>
         <div className="seg" role="tablist" aria-label="Role">
           {(roles || []).map((r, _i) => <React.Fragment key={_i}><button type="button" role="tab" className={r.cls} onClick={r.go} style={S(`height: 30px; font-size: 13px`)}>{r.label}</button></React.Fragment>)}

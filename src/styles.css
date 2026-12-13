@@ -465,3 +465,6 @@ html.no-scroll .sec,html.no-scroll .main{transform:none!important;animation:none
 .examtimer b{font-size:18px}
 .examtimer.low{background:var(--coral)}
 @media (max-width:560px){.qmatch{gap:6px}.qmatch .opt{font-size:14px;padding:8px}}
+.userwrap{position:relative;display:block}
+.userwrap .userat{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#5B6478;font-weight:600;pointer-events:none}
+.userwrap .inp{padding-left:32px}

@@ -3,6 +3,19 @@ import { createRoot } from 'react-dom/client';
 import App from './App.core.jsx';
 import './styles.css';
 import { initLang } from './i18n.js';
+import { current, subscribe } from './accounts.js';
+
+// Who may see what: logged-out visitors and students see student pages; teachers their own tools; admins everything.
+const HOME_OF = { student: 'home', teacher: 'teacher', follow: 'follow', admin: 'admin' };
+const allowed = (acc, role) => role === 'student' || (!!acc && (acc.role === 'admin' || acc.role === role));
+const baseRole = (acc) => (acc ? acc.role : 'student');
+function guard(o, acc) {
+  // o has view (and maybe role); returns a safe { view, role }
+  let role = o.role || 'student'; let view = o.view;
+  if (['teacher', 'follow', 'admin'].includes(view)) { if (allowed(acc, view)) role = view; else { role = baseRole(acc); view = HOME_OF[role]; } }
+  if (!allowed(acc, role)) { role = baseRole(acc); view = HOME_OF[role]; }
+  return { view, role };
+}
 
 const SAVE_KEY = 'academy-demo-v1';
 const SAVED = ['role', 'owned', 'ip', 'hw', 'exStatus', 'a1', 'a2', 'a3', 'a4', 'mk', 'exFb', 'book', 'staff', 't', 'qDone', 'bms',
@@ -35,15 +48,18 @@ class Site extends App {
     } catch (e) { /* storage unavailable */ }
     Object.assign(this.state, fromHash());
     this.state.playing = false; this.state.activeCue = null;
-    if (['teacher', 'follow', 'admin'].includes(this.state.view)) {
-      this.state.role = this.state.view;
-    } else if (this.state.role !== 'student') {
-      this.state.view = this.state.role;
-    }
+    this.state.account = current();
+    Object.assign(this.state, guard(this.state, this.state.account));
+    if (this.state.role !== 'student' && this.state.view !== 'class' && this.state.view !== this.state.role) this.state.view = HOME_OF[this.state.role];
   }
   componentDidMount() {
     super.componentDidMount();
-    this.onPop = () => this.setState(fromHash());
+    this.onPop = () => { const h = fromHash(); this.setState(Object.assign(h, guard(Object.assign({ role: this.state.role }, h), this.state.account)), () => { const t = toHash(this.state); if (window.location.hash !== t) window.history.replaceState(null, '', t); }); };
+    this.unsub = subscribe((acc) => {
+      const role = baseRole(acc);
+      const keep = role === 'student' && !['teacher', 'follow', 'admin'].includes(this.state.view);
+      this.setState({ account: acc, role, view: keep ? this.state.view : HOME_OF[role] });
+    });
     window.addEventListener('popstate', this.onPop);
     this.onLang = () => this.forceUpdate();
     window.addEventListener('langchange', this.onLang);
@@ -52,6 +68,7 @@ class Site extends App {
   componentWillUnmount() {
     super.componentWillUnmount();
     window.removeEventListener('popstate', this.onPop);
+    if (this.unsub) this.unsub();
     window.removeEventListener('langchange', this.onLang);
   }
   componentDidUpdate(prevProps, prev) {

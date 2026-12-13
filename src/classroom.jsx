@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { all } from './accounts.js';
 import { QuestionView, QuestionEditor, newQuestion, validate, tidy, grade, ptsOf, isAnswered, keyAnswer, qLabel, qType, QTYPES } from './questions.jsx';
 
 /* ---------------- Class space ----------------
@@ -9,8 +10,12 @@ import { QuestionView, QuestionEditor, newQuestion, validate, tidy, grade, ptsOf
    Work lives in state.qwork: { id, cid, kind: 'homework'|'exam', title, due | opens + mins, questions, subs: { name: sub } }
    sub = { answers, status: 'draft'|'submitted'|'marked', at, startedAt (exams), marks: { qi: n }, fb } */
 
-const STUDENTS = ['Demo Student', 'Sample student A', 'Sample student B'];
-const ME_STUDENT = 'Demo Student';
+const SAMPLE = ['Sample student A', 'Sample student B'];
+// Names: a logged-in student or teacher shows as @username; otherwise the demo names are used.
+const studentName = (app) => { const a = app.state.account; return a && a.role === 'student' ? '@' + a.username : 'Demo Student'; };
+const teacherName = (app) => { const a = app.state.account; return a && a.role !== 'student' ? '@' + a.username : 'Omar Khalil'; };
+const studentsOf = (w, app) => Array.from(new Set([studentName(app)].concat(Object.keys(w.subs || {}), SAMPLE)));
+const memberStudents = (app) => Array.from(new Set([studentName(app)].concat(all().filter((a) => a.role === 'student').map((a) => '@' + a.username), SAMPLE)));
 
 export const DEFAULT_WORK = [
   {
@@ -59,7 +64,8 @@ export function ClassSpace({ app }) {
   const all = app.data().courses;
   const teacher = s.role === 'teacher';
   const teamIds = teacher ? ['p1', 'p3'] : Object.keys(s.owned);
-  const me = teacher ? { who: 'Omar Khalil', role: 'teacher' } : { who: ME_STUDENT, role: 'student' };
+  const me = teacher ? { who: teacherName(app), role: 'teacher' } : { who: studentName(app), role: 'student' };
+  const ME_STUDENT = studentName(app);
   if (!teamIds.length) {
     return (
       <section className="sec" style={{ paddingTop: 40 }}>
@@ -96,7 +102,7 @@ export function ClassSpace({ app }) {
           {tab === 'exams' && <WorkTab app={app} cid={cid} me={me} teacher={teacher} kind="exam" work={work} />}
           {tab === 'members' && (
             <div className="card list">
-              {[[c.teacher, 'teacher', 'Teacher'], ['Follow-up team', 'staff', 'Support']].concat(STUDENTS.map((n) => [n, 'student', 'Student'])).map(([n, r, l]) => (
+              {[[c.teacher, 'teacher', 'Teacher'], ['Follow-up team', 'staff', 'Support']].concat(memberStudents(app).map((n) => [n, 'student', 'Student'])).map(([n, r, l]) => (
                 <div key={n} className="li"><div className="row" style={{ gap: 12 }}><Avatar n={n} role={r} /><span style={{ fontWeight: 500 }}>{n}</span></div><span className={r === 'teacher' ? 'chip a' : 'chip'}>{l}</span></div>
               ))}
             </div>
@@ -212,6 +218,7 @@ const updSub = (app, id, who, fn) => updWork(app, id, (w) => Object.assign({}, w
 
 function WorkTab({ app, cid, me, teacher, kind, work }) {
   const s = app.state;
+  const ME_STUDENT = studentName(app);
   const set = (o) => app.setState(o);
   const list = work.filter((w) => w.kind === kind);
   const open = s.workOpen;
@@ -234,7 +241,7 @@ function WorkTab({ app, cid, me, teacher, kind, work }) {
           const subs = Object.values(x.subs || {}).filter((y) => y.status !== 'draft');
           const toMark = subs.filter((y) => y.status === 'submitted').length;
           let chip;
-          if (teacher) chip = toMark ? [`${toMark} to mark`, 'chip o'] : [`${subs.length}/${STUDENTS.length} turned in`, 'chip'];
+          if (teacher) chip = toMark ? [`${toMark} to mark`, 'chip o'] : [`${subs.length}/${studentsOf(x, app).length} turned in`, 'chip'];
           else if (!sub || sub.status === 'draft') chip = sub && sub.startedAt ? ['In progress', 'chip o'] : [kind === 'exam' ? 'Not started' : 'To do', 'chip a'];
           else if (sub.status === 'marked') { const sc = score(x, sub); chip = [`${sc.got}/${sc.max}`, 'chip d']; } else chip = ['Turned in', 'chip'];
           const meta = (kind === 'exam' ? `Opens ${fmtWhen(x.opens)} · ${x.mins} minutes` : `Due ${fmtDay(x.due)}`) + ` · ${x.questions.length} questions`;
@@ -318,6 +325,7 @@ function QCard({ i, q, children, extra }) {
 }
 
 function WorkStudent({ app, w }) {
+  const ME_STUDENT = studentName(app);
   const sub = (w.subs || {})[ME_STUDENT] || { answers: [], status: 'draft' };
   const [, tick] = useState(0);
   const exam = w.kind === 'exam';
@@ -418,7 +426,7 @@ function WorkTeacher({ app, w }) {
       </div>
       <div className="card list">
         <div className="li" style={{ padding: '14px 18px' }}><h3 className="h3" style={{ fontSize: 17 }}>Students</h3></div>
-        {STUDENTS.map((n) => {
+        {studentsOf(w, app).map((n) => {
           const x = (w.subs || {})[n];
           const st = !x || x.status === 'draft' ? null : x;
           const sc = st ? score(w, st) : null;

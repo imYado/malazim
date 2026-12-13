@@ -1,54 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { createClient } from '@supabase/supabase-js';
+import { PW_RULES, pwOk, signUp, logIn, logOut, changePassword, current, subscribe, all, createAccount, adminSetPassword, adminSetRole, adminRemove, ROLES } from './accounts.js';
 
-/* ---------------- Email login (Supabase Auth) ----------------
-   Set these in a .env file (local) or in Vercel → Project → Settings → Environment Variables:
-     VITE_SUPABASE_URL=https://<project>.supabase.co
-     VITE_SUPABASE_PUBLISHABLE_KEY=<publishable or anon key>   (safe to expose in the browser)
-   Without them the Log in button still opens, but explains that login is not connected. */
-const URL_ = import.meta.env.VITE_SUPABASE_URL;
-const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
-// PKCE puts the confirmation code in ?code=… instead of the #hash, so it does not clash with the hash routes.
-export const supabase = URL_ && KEY ? createClient(URL_, KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true } }) : null;
+/* ---------------- Log in / sign up ----------------
+   Accounts: @username (4+ characters), phone number, optional email, password. See accounts.js. */
+export { PW_RULES, pwOk };
 
-export const PW_RULES = [
-  ['len', 'At least 8 characters', (p) => p.length >= 8],
-  ['lower', 'A lowercase letter (a–z)', (p) => /[a-z]/.test(p)],
-  ['upper', 'A capital letter (A–Z)', (p) => /[A-Z]/.test(p)],
-  ['num', 'A number (0–9)', (p) => /[0-9]/.test(p)],
-  ['sym', 'A symbol (e.g. ! @ # $ %)', (p) => /[^A-Za-z0-9\s]/.test(p)]
-];
-export const pwOk = (p) => PW_RULES.every(([, , f]) => f(p));
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function friendly(err) {
-  const m = (err && err.message) || '';
-  if (/invalid login credentials/i.test(m)) return 'Wrong email or password.';
-  if (/email not confirmed/i.test(m)) return 'Please confirm your email first. Check your inbox for the link.';
-  if (/already registered|already been registered/i.test(m)) return 'An account with this email already exists. Log in instead.';
-  if (/rate limit|too many/i.test(m)) return 'Too many tries. Please wait a few minutes and try again.';
-  if (/weak|password/i.test(m)) return 'This password is not accepted. Choose a stronger one.';
-  return 'Something went wrong. Please try again.';
-}
-
-function redirectTo() { return window.location.origin + window.location.pathname; }
-
-export function useAuth() {
-  const [user, setUser] = useState(null);
-  const [recovery, setRecovery] = useState(false);
-  useEffect(() => {
-    if (!supabase) return undefined;
-    supabase.auth.getSession().then(({ data }) => setUser(data.session ? data.session.user : null));
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      setUser(session ? session.user : null);
-      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
-      // tidy the ?code=… left by the email link, keep the hash route
-      if (window.location.search.includes('code=')) window.history.replaceState(null, '', window.location.pathname + window.location.hash);
-    });
-    return () => data.subscription.unsubscribe();
-  }, []);
-  return { user, recovery, clearRecovery: () => setRecovery(false) };
+export function useAccount() {
+  const [acc, setAcc] = useState(current());
+  useEffect(() => subscribe(setAcc), []);
+  return acc;
 }
 
 function Checklist({ pw }) {
@@ -78,9 +39,35 @@ function PwField({ label, value, onChange, auto, show, setShow }) {
   );
 }
 
+function UserField({ value, onChange }) {
+  return (
+    <label className="lbl">Username
+      <span className="userwrap" dir="ltr"><span className="userat">@</span><input className="inp" autoComplete="username" autoCapitalize="none" spellCheck="false" value={value} onChange={(e) => onChange(e.target.value.replace(/^@+/, ''))} placeholder="yourname" /></span>
+    </label>
+  );
+}
+
+// Fields shared by sign up and the admin's "new account" form.
+export function NewAccountFields({ f, set, show, setShow, byAdmin }) {
+  const up = (k) => (v) => set(Object.assign({}, f, { [k]: v }));
+  return (
+    <>
+      <UserField value={f.username} onChange={up('username')} />
+      {!byAdmin ? <span className="muted" style={{ fontSize: 12.5, marginTop: -6 }}>At least 4 characters: English letters, numbers, _ or .</span> : null}
+      <label className="lbl">Phone number<input className="inp" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" value={f.phone} onChange={(e) => up('phone')(e.target.value)} placeholder="07XX XXX XXXX" /></label>
+      <label className="lbl"><span>Email <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></span><input className="inp" type="email" inputMode="email" autoComplete="email" dir="ltr" value={f.email} onChange={(e) => up('email')(e.target.value)} placeholder="you@example.com" /></label>
+      <PwField label="Password" value={f.password} onChange={up('password')} auto="new-password" show={show} setShow={setShow} />
+      <Checklist pw={f.password} />
+    </>
+  );
+}
+
+const EMPTY = { username: '', phone: '', email: '', password: '' };
+
 export function AuthModal({ mode: startMode, onClose }) {
   const [mode, setMode] = useState(startMode || 'login');
-  const [email, setEmail] = useState('');
+  const [id, setId] = useState('');
+  const [f, setF] = useState(EMPTY);
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [show, setShow] = useState(false);
@@ -91,47 +78,27 @@ export function AuthModal({ mode: startMode, onClose }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  const to = (m) => () => { setMode(m); setMsg(null); setPw(''); setPw2(''); };
+  const to = (m) => () => { setMode(m); setMsg(null); setPw(''); setPw2(''); setF(EMPTY); };
 
   async function submit(e) {
     e.preventDefault();
-    setMsg(null);
-    if (!supabase) { setMsg(['Login is not connected yet. The site owner needs to add the Supabase keys.', false]); return; }
-    if (mode !== 'reset' && !EMAIL_RE.test(email.trim())) { setMsg(['Enter a valid email address.', false]); return; }
-    if ((mode === 'signup' || mode === 'reset') && !pwOk(pw)) { setMsg(['Your password does not meet all the requirements yet.', false]); return; }
-    if ((mode === 'signup' || mode === 'reset') && pw !== pw2) { setMsg(['The two passwords do not match.', false]); return; }
-    setBusy(true);
+    setMsg(null); setBusy(true);
+    let err = '';
     try {
-      if (mode === 'login') {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pw });
-        if (error) throw error;
-        onClose();
-      } else if (mode === 'signup') {
-        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password: pw, options: { emailRedirectTo: redirectTo() } });
-        if (error) throw error;
-        // Supabase returns a user with no identities when the email is already registered (to avoid leaking accounts)
-        if (data.user && data.user.identities && data.user.identities.length === 0) throw new Error('already registered');
-        setMode('sent'); setMsg(null);
-      } else if (mode === 'forgot') {
-        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: redirectTo() });
-        if (error) throw error;
-        setMode('sent-reset'); setMsg(null);
-      } else if (mode === 'reset') {
-        const { error } = await supabase.auth.updateUser({ password: pw });
-        if (error) throw error;
-        setMsg(['Password changed. You are logged in.', true]);
-        setTimeout(onClose, 1200);
-      }
-    } catch (err) {
-      setMsg([friendly(err), false]);
-    } finally { setBusy(false); }
+      if (mode === 'login') err = await logIn(id, pw);
+      else if (mode === 'signup') err = pw2 !== f.password ? 'The two passwords do not match.' : await signUp(f);
+      else if (mode === 'change') err = pw2 !== f.password ? 'The two passwords do not match.' : await changePassword(pw, f.password);
+    } catch (x) { err = 'Something went wrong. Please try again.'; }
+    setBusy(false);
+    if (err) { setMsg([err, false]); return; }
+    if (mode === 'change') { setMsg(['Password changed.', true]); setTimeout(onClose, 1000); } else onClose();
   }
 
-  const titles = { login: 'Log in', signup: 'Create your account', forgot: 'Reset your password', reset: 'Choose a new password', sent: 'Check your email', 'sent-reset': 'Check your email' };
-  const sent = mode === 'sent' || mode === 'sent-reset';
+  const titles = { login: 'Log in', signup: 'Create your account', forgot: 'Forgot your password?', change: 'Change password' };
+  const newPw = mode === 'signup' || mode === 'change';
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="card" style={{ maxWidth: 440, width: '100%', padding: 26, display: 'flex', flexDirection: 'column', gap: 14, position: 'relative' }}>
+      <div className="card" style={{ maxWidth: 440, width: '100%', padding: 26, display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', maxHeight: 'calc(100vh - 32px)', overflowY: 'auto' }}>
         <button type="button" aria-label="Close" onClick={onClose} className="xbtn">×</button>
         <h3 className="h2" id="auth-title">{titles[mode]}</h3>
         {(mode === 'login' || mode === 'signup') ? (
@@ -140,33 +107,38 @@ export function AuthModal({ mode: startMode, onClose }) {
             <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'on' : ''} onClick={to('signup')}>Sign up</button>
           </div>
         ) : null}
-        {sent ? (
+        {mode === 'forgot' ? (
           <>
-            <p className="muted" style={{ fontSize: 15 }}>{mode === 'sent' ? 'We sent a confirmation link to' : 'We sent a password reset link to'} <b dir="ltr">{email.trim()}</b>.</p>
-            <p className="muted" style={{ fontSize: 14 }}>Open it on this device to finish. Can't find it? Check your spam folder.</p>
+            <p className="muted" style={{ fontSize: 15, lineHeight: 1.55 }}>Contact the academy with the phone number on your account. An admin will set a new password for you.</p>
             <button type="button" className="btn btn-p" onClick={to('login')}>Back to log in</button>
           </>
         ) : (
           <form className="stack" style={{ gap: 12 }} onSubmit={submit} noValidate>
-            {mode !== 'reset' ? (
-              <label className="lbl">Email<input className="inp" type="email" autoComplete="email" inputMode="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label>
-            ) : null}
-            {mode !== 'forgot' ? (
-              <PwField label={mode === 'reset' ? 'New password' : 'Password'} value={pw} onChange={setPw} auto={mode === 'login' ? 'current-password' : 'new-password'} show={show} setShow={setShow} />
-            ) : null}
-            {(mode === 'signup' || mode === 'reset') ? (
+            {mode === 'login' ? (
               <>
-                <Checklist pw={pw} />
+                <label className="lbl">Username or phone number<input className="inp" autoComplete="username" autoCapitalize="none" spellCheck="false" dir="ltr" value={id} onChange={(e) => setId(e.target.value)} placeholder="@yourname or 07XX XXX XXXX" /></label>
+                <PwField label="Password" value={pw} onChange={setPw} auto="current-password" show={show} setShow={setShow} />
+              </>
+            ) : null}
+            {mode === 'signup' ? <NewAccountFields f={f} set={setF} show={show} setShow={setShow} /> : null}
+            {mode === 'change' ? (
+              <>
+                <PwField label="Current password" value={pw} onChange={setPw} auto="current-password" show={show} setShow={setShow} />
+                <PwField label="New password" value={f.password} onChange={(v) => setF(Object.assign({}, f, { password: v }))} auto="new-password" show={show} setShow={setShow} />
+                <Checklist pw={f.password} />
+              </>
+            ) : null}
+            {newPw ? (
+              <>
                 <PwField label="Confirm password" value={pw2} onChange={setPw2} auto="new-password" show={show} setShow={setShow} />
-                {pw2 && pw !== pw2 ? <p style={{ fontSize: 13, color: 'var(--bad)' }}>The two passwords do not match.</p> : null}
+                {pw2 && f.password !== pw2 ? <p style={{ fontSize: 13, color: 'var(--bad)' }}>The two passwords do not match.</p> : null}
               </>
             ) : null}
             {msg ? <p role="status" style={{ fontSize: 14, color: msg[1] ? 'var(--ok)' : 'var(--bad)' }}>{msg[0]}</p> : null}
-            <button type="submit" className="btn btn-p" disabled={busy || ((mode === 'signup' || mode === 'reset') && (!pwOk(pw) || pw !== pw2))}>
-              {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : mode === 'forgot' ? 'Send reset link' : 'Save new password'}
+            <button type="submit" className="btn btn-p" disabled={busy || (mode === 'login' && (!id.trim() || !pw)) || (newPw && (!pwOk(f.password) || f.password !== pw2))}>
+              {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : 'Save new password'}
             </button>
             {mode === 'login' ? <button type="button" className="linkbtn" onClick={to('forgot')}>Forgot your password?</button> : null}
-            {mode === 'forgot' ? <button type="button" className="linkbtn" onClick={to('login')}>Back to log in</button> : null}
           </form>
         )}
       </div>
@@ -174,24 +146,24 @@ export function AuthModal({ mode: startMode, onClose }) {
   );
 }
 
+const ROLE_LABEL = Object.fromEntries(ROLES);
+
 export function AuthButton() {
-  const { user, recovery, clearRecovery } = useAuth();
+  const acc = useAccount();
   const [open, setOpen] = useState(null);
   const [menu, setMenu] = useState(false);
-  useEffect(() => { if (recovery) setOpen('reset'); }, [recovery]);
-  const close = () => { setOpen(null); clearRecovery(); };
   return (
     <>
-      {user ? (
+      {acc ? (
         <span style={{ position: 'relative' }}>
           <button type="button" className="btn btn-sm btn-g" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} aria-label="Account">
-            <span className="authav" aria-hidden="true">{(user.email || '?')[0].toUpperCase()}</span><span className="hide-txt">Account</span>
+            <span className="authav" aria-hidden="true">{acc.username[0].toUpperCase()}</span><bdi className="hide-txt" dir="ltr" data-noi18n>@{acc.username}</bdi>
           </button>
           {menu ? (
             <span className="authmenu" role="menu">
-              <span className="muted" dir="ltr" style={{ fontSize: 13, padding: '4px 10px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.email}</span>
-              <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen('reset'); }}>Change password</button>
-              <button type="button" role="menuitem" onClick={async () => { setMenu(false); await supabase.auth.signOut(); }}>Log out</button>
+              <span style={{ padding: '6px 10px 8px', display: 'flex', flexDirection: 'column', gap: 2 }}><bdi dir="ltr" data-noi18n style={{ fontWeight: 600 }}>@{acc.username}</bdi><span className="muted" style={{ fontSize: 13 }}>{`${ROLE_LABEL[acc.role]} account`}</span></span>
+              <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen('change'); }}>Change password</button>
+              <button type="button" role="menuitem" onClick={() => { setMenu(false); logOut(); }}>Log out</button>
             </span>
           ) : null}
         </span>
@@ -201,7 +173,66 @@ export function AuthButton() {
         </button>
       )}
       {/* portal: the sticky header's backdrop-filter would otherwise trap the fixed modal inside it */}
-      {open ? createPortal(<AuthModal mode={open} onClose={close} />, document.body) : null}
+      {open ? createPortal(<AuthModal mode={open} onClose={() => setOpen(null)} />, document.body) : null}
     </>
+  );
+}
+
+/* ---------------- Admin: accounts ---------------- */
+export function AccountsAdmin() {
+  const me = useAccount();
+  const [, bump] = useState(0);
+  useEffect(() => subscribe(() => bump((n) => n + 1)), []);
+  const [f, setF] = useState(EMPTY);
+  const [role, setRole] = useState('teacher');
+  const [show, setShow] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const [reset, setReset] = useState(null); // [id, newPassword]
+  const list = all().filter((a) => filter === 'all' || a.role === filter).sort((a, b) => ['admin', 'teacher', 'student'].indexOf(a.role) - ['admin', 'teacher', 'student'].indexOf(b.role) || a.username.localeCompare(b.username));
+  const add = async (e) => {
+    e.preventDefault();
+    const err = await createAccount(f, role);
+    if (err) { setMsg([err, false]); return; }
+    setMsg([`Account @${f.username.replace(/^@+/, '').toLowerCase()} created.`, true]); setF(EMPTY);
+  };
+  const say = (err, ok) => setMsg(err ? [err, false] : [ok, true]);
+  return (
+    <div className="split" style={{ alignItems: 'flex-start' }}>
+      <form className="card pad stack" style={{ gap: 12 }} onSubmit={add} noValidate>
+        <h3 className="h3">New account</h3>
+        <div className="seg" role="tablist" aria-label="Account type">{ROLES.map(([r, l]) => <button key={r} type="button" role="tab" className={role === r ? 'on' : ''} onClick={() => setRole(r)}>{l}</button>)}</div>
+        <NewAccountFields f={f} set={setF} show={show} setShow={setShow} byAdmin />
+        <span className="muted" style={{ fontSize: 12.5 }}>Accounts you make can have a username shorter than 4 characters.</span>
+        {msg ? <p role="status" style={{ fontSize: 14, color: msg[1] ? 'var(--ok)' : 'var(--bad)' }}>{msg[0]}</p> : null}
+        <button type="submit" className="btn btn-p" disabled={!pwOk(f.password)}>{role === 'teacher' ? 'Create teacher account' : role === 'admin' ? 'Create admin account' : 'Create student account'}</button>
+      </form>
+      <div className="stack" style={{ gap: 12, minWidth: 0 }}>
+        <div className="seg" role="tablist" aria-label="Show">{[['all', 'All']].concat(ROLES.map(([r, l]) => [r, l + 's'])).map(([r, l]) => <button key={r} type="button" role="tab" className={filter === r ? 'on' : ''} onClick={() => setFilter(r)}>{l}</button>)}</div>
+        <div className="card list">
+          {list.length === 0 && <div className="li muted">No accounts yet.</div>}
+          {list.map((a) => (
+            <div key={a.id} className="li" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
+              <div className="stack" style={{ gap: 3, minWidth: 0, flex: '1 1 180px' }}>
+                <span style={{ fontWeight: 600 }}><bdi dir="ltr" data-noi18n>@{a.username}</bdi>{me && a.id === me.id ? <span className="muted" style={{ fontWeight: 400 }}> · <span>you</span></span> : null}</span>
+                <bdi className="muted" dir="ltr" data-noi18n style={{ fontSize: 13 }}>{a.phone}{a.email ? ' · ' + a.email : ''}</bdi>
+              </div>
+              <div className="row" style={{ gap: 6 }}>
+                <select className="inp" style={{ minHeight: 34, padding: '4px 8px', width: 'auto' }} aria-label="Role" value={a.role} disabled={me && a.id === me.id} onChange={(e) => say(adminSetRole(a.id, e.target.value), 'Role changed.')}>{ROLES.map(([r, l]) => <option key={r} value={r}>{l}</option>)}</select>
+                <button type="button" className="btn btn-sm btn-w" onClick={() => setReset(reset && reset[0] === a.id ? null : [a.id, ''])}>Set password</button>
+                {me && a.id !== me.id ? <button type="button" className="btn btn-sm btn-g" onClick={() => say(adminRemove(a.id), 'Account deleted.')}>Delete</button> : null}
+              </div>
+              {reset && reset[0] === a.id ? (
+                <div className="stack" style={{ gap: 8, flexBasis: '100%' }}>
+                  <PwField label="New password" value={reset[1]} onChange={(v) => setReset([a.id, v])} auto="new-password" show={show} setShow={setShow} />
+                  <Checklist pw={reset[1]} />
+                  <button type="button" className="btn btn-sm btn-p" style={{ alignSelf: 'flex-start' }} disabled={!pwOk(reset[1])} onClick={async () => { say(await adminSetPassword(a.id, reset[1]), 'Password set.'); setReset(null); }}>Save password</button>
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

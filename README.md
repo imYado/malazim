@@ -12,7 +12,28 @@ Deploy: import this folder/repo into Vercel (framework: Vite). Routes use the UR
 
 This is a front-end demo. Progress, posts, homework and exam data are saved in the browser (localStorage) — real accounts, payments, video hosting and teacher/student sync need a backend.
 
-## Email login (Supabase)
+## Accounts and roles
+
+Three kinds of account: **student**, **teacher** and **admin** (`src/accounts.js`, screens in `src/auth.jsx`).
+
+- An account has a `@username`, a phone number (Iraqi mobile, saved as `07XXXXXXXXX`), an optional email and a password.
+- Usernames need at least 4 characters (English letters, numbers, `_`, `.`), unless an admin makes the account.
+- People log in with their username or phone number (or email if they gave one) and their password.
+- Students sign themselves up. Teachers and admins are made by an admin under **Admin → Accounts**, where an admin can also change roles, set a new password and delete accounts.
+- Admins can view the site as any role (the "View as" switch in the footer). Teachers only see teacher pages; students and visitors only see student pages.
+- Passwords are stored only as salted PBKDF2-SHA256 hashes.
+
+**First admin.** It is read from build settings, so personal details stay out of this public repository. Put these in `.env.local` (git-ignored) or in your host's environment variables:
+
+```
+VITE_ADMIN_USERNAME=yourname
+VITE_ADMIN_PHONE=07XXXXXXXXX
+VITE_ADMIN_PASSWORD_HASH=   # node scripts/hash-password.mjs 'the password'
+```
+
+**Before launch:** accounts are currently kept in the browser (localStorage). That means an account only exists on the device where it was made, and the role checks can be bypassed by anyone who edits their browser storage. Move accounts to a real backend first, e.g. Supabase Auth plus a `profiles` table (username, phone, role) protected by row-level security, with username login done through a server-side lookup.
+
+## Email login (Supabase, not wired in yet)
 
 Login uses [Supabase Auth](https://supabase.com/docs/guides/auth) with email + password and email confirmation (`src/auth.jsx`).
 

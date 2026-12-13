@@ -79,6 +79,23 @@ const D = {
   'Lesson video. Space to play or pause, arrows to skip, F for fullscreen, B to save a moment.': 'فيديو الدرس. المسافة للتشغيل أو الإيقاف، والأسهم للتنقل، وF لملء الشاشة، وB لحفظ لحظة.', 'Seek': 'التنقل',
   'Quality': 'الجودة', 'Auto': 'تلقائي', 'adjusts to your connection': 'تتكيّف مع سرعة اتصالك', ' · demo': ' · تجريبي', '· demo': '· تجريبي', 'This video has one quality.': 'لهذا الفيديو جودة واحدة.',
   'Video link (HLS .m3u8 with 720p and up, or MP4)': 'رابط الفيديو (HLS ‎.m3u8 بجودة 720p فأعلى، أو MP4)',
+  // Accounts
+  'Username': 'اسم المستخدم', 'Phone number': 'رقم الهاتف', 'Email': 'البريد الإلكتروني', '(optional)': '(اختياري)', 'Username or phone number': 'اسم المستخدم أو رقم الهاتف',
+  'At least 4 characters: English letters, numbers, _ or .': '4 أحرف على الأقل: حروف إنجليزية أو أرقام أو _ أو .',
+  'Wrong username, phone or password.': 'اسم المستخدم أو الهاتف أو كلمة المرور غير صحيح.', 'Choose a username.': 'اختر اسم مستخدم.',
+  'Usernames can only use English letters, numbers, _ and .': 'يمكن أن يحتوي اسم المستخدم على حروف إنجليزية وأرقام و _ و . فقط',
+  'Usernames need at least 4 characters.': 'يجب أن يكون اسم المستخدم 4 أحرف على الأقل.', 'Usernames can be at most 24 characters.': 'اسم المستخدم 24 حرفًا كحد أقصى.',
+  'That username is taken.': 'اسم المستخدم هذا مستخدم.', 'Enter an Iraqi mobile number, e.g. 07XX XXX XXXX.': 'أدخل رقم هاتف عراقي، مثل 07XX XXX XXXX.',
+  'An account already uses this phone number.': 'يوجد حساب بهذا الرقم.', 'Enter a valid email address, or leave it empty.': 'أدخل بريدًا صحيحًا أو اتركه فارغًا.', 'An account already uses this email.': 'يوجد حساب بهذا البريد.',
+  'The password does not meet all the requirements yet.': 'كلمة المرور لا تستوفي كل الشروط بعد.', 'The new password does not meet all the requirements yet.': 'كلمة المرور الجديدة لا تستوفي كل الشروط بعد.',
+  'Your current password is wrong.': 'كلمة المرور الحالية غير صحيحة.', 'Current password': 'كلمة المرور الحالية', 'Password changed.': 'تم تغيير كلمة المرور.',
+  'Contact the academy with the phone number on your account. An admin will set a new password for you.': 'تواصل مع الأكاديمية من رقم الهاتف المسجل في حسابك، وسيضع لك المسؤول كلمة مرور جديدة.',
+  'Only an admin can do this.': 'هذا متاح للمسؤول فقط.', 'You cannot change your own role.': 'لا يمكنك تغيير دورك.', 'You cannot delete your own account.': 'لا يمكنك حذف حسابك.',
+  'Accounts': 'الحسابات', 'New account': 'حساب جديد', 'Account type': 'نوع الحساب', 'Admin': 'مسؤول', 'All': 'الكل', 'Students': 'الطلاب', 'Teachers': 'المدرّسون', 'Admins': 'المسؤولون',
+  'Accounts you make can have a username shorter than 4 characters.': 'الحسابات التي تنشئها يمكن أن يكون اسمها أقصر من 4 أحرف.',
+  'Create teacher account': 'أنشئ حساب مدرّس', 'Create admin account': 'أنشئ حساب مسؤول', 'Create student account': 'أنشئ حساب طالب', 'No accounts yet.': 'لا توجد حسابات بعد.',
+  'Set password': 'ضع كلمة مرور', 'Save password': 'احفظ كلمة المرور', 'Password set.': 'تم وضع كلمة المرور.', 'Role changed.': 'تم تغيير الدور.', 'Account deleted.': 'تم حذف الحساب.', 'you': 'أنت', 'Role': 'الدور',
+  'Student account': 'حساب طالب', 'Teacher account': 'حساب مدرّس', 'Admin account': 'حساب مسؤول',
   // Class, homework/exam maker, question types
   'Board': 'اللوحة', 'Homework': 'الواجبات', 'Exams': 'الامتحانات', 'Members': 'الأعضاء', 'Your classes': 'صفوفك',
   'Your class opens when you buy a course.': 'يُفتح صفك عند شراء دورة.', 'Each course has a class with your teacher for announcements, homework and exams.': 'لكل دورة صف مع مدرّسك للإعلانات والواجبات والامتحانات.',
@@ -281,6 +298,7 @@ const yr = (n) => ({ 10: 'العاشر', 11: 'الحادي عشر', 12: 'الث�
 
 export const AR = D;
 export const AR_RULES = [
+  [/^Account @(.+) created\.$/, 'تم إنشاء الحساب @$1.'],
   [/^Question (\d+) · (Multiple choice|Connect|Fill the blanks|Written)$/, (m, n, t) => 'السؤال ' + n + ' · ' + ({ 'Multiple choice': 'اختيار من متعدد', Connect: 'توصيل', 'Fill the blanks': 'املأ الفراغات', Written: 'كتابي' })[t]],
   [/^Question (\d+)$/, 'السؤال $1'],
   [/^Question (\d+): (.+)$/, (m, n, e) => 'السؤال ' + n + ': ' + (AR[e] || e)],
