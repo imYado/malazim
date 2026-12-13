@@ -173,48 +173,6 @@ export function Modals({ app }) {
   );
 }
 
-/* ---------------- Weekly challenge + leaderboard ---------------- */
-const CHAL = { q: 'Find the gradient of y = x³ − 4x at x = 2.', opts: ['8', '4', '12', '0'], correct: 0, expl: 'dy/dx = 3x² − 4, so at x = 2 it is 12 − 4 = 8.' };
-const BOARD = [['Zainab A.', 420], ['Mustafa H.', 390], ['Noor K.', 355], ['Hassan M.', 310], ['Fatima R.', 260]];
-
-export function Challenge({ app, page }) {
-  const s = app.state; const c = s.chal || {};
-  const set = (o) => app.setState(o);
-  const answered = c.pick != null;
-  const mine = 240 + (c.pick === CHAL.correct ? 50 : 10);
-  const rows = (answered ? BOARD.concat([['You', mine]]) : BOARD).slice().sort((a, b) => b[1] - a[1]);
-  return (
-    <section className={page ? 'sec page' : 'sec band'}>
-      {page ? <div className="stack" style={{ gap: 8 }}><h1 className="h1">Weekly challenge.</h1><p className="lead muted">A new question every Sunday. Right answers earn 50 points.</p></div> : <h2 className="h2">Weekly challenge.</h2>}
-      <div className="split">
-        <div className="card pad stack" style={{ gap: 12 }}>
-          <div className="row between"><span className="chip a">P1 · Differentiation</span><span className="muted" style={{ fontSize: 13 }}>{answered ? 'New question on Sunday' : 'Ends Saturday'}</span></div>
-          {/* exam questions and model answers stay in English (PRODUCT.md) */}
-          <p data-noi18n dir="ltr" lang="en" style={{ fontSize: 18, fontWeight: 500, textAlign: 'left' }}>{CHAL.q}</p>
-          <div className="stack" style={{ gap: 8 }}>
-            {CHAL.opts.map((o, i) => {
-              const cls = answered ? (i === CHAL.correct ? 'opt right' : c.pick === i ? 'opt wrong' : 'opt') : c.sel === i ? 'opt sel' : 'opt';
-              return <button key={i} type="button" className={cls} disabled={answered} aria-pressed={c.sel === i} onClick={() => set({ chal: { sel: i } })}><span className="letter">{'ABCD'[i]}</span><bdi dir="ltr">{o}</bdi></button>;
-            })}
-          </div>
-          {answered
-            ? <p style={{ fontSize: 14, lineHeight: 1.55 }}><b style={{ fontWeight: 600 }}>{c.pick === CHAL.correct ? '+50 points. Correct!' : '+10 points for trying.'}</b> <bdi data-noi18n dir="ltr" lang="en">{CHAL.expl}</bdi></p>
-            : <button type="button" className="btn btn-p" style={{ alignSelf: 'flex-start' }} disabled={c.sel == null} onClick={() => set({ chal: { sel: c.sel, pick: c.sel } })}>Check answer</button>}
-        </div>
-        <div className="card pad stack" style={{ gap: 4 }}>
-          <h3 className="h3" style={{ marginBottom: 6 }}>Leaderboard · this term</h3>
-          {rows.map(([n, p], i) => (
-            <div key={n} className={'lb' + (n === 'You' ? ' me' : '')}>
-              <span className="lbn">{i + 1}</span><span style={{ flex: 1, fontWeight: n === 'You' ? 700 : 500 }}>{n}</span><span className="num" style={{ fontSize: 14 }}>{p} pts</span>
-            </div>
-          ))}
-          {answered ? null : <p className="muted" style={{ fontSize: 13, marginTop: 6 }}>Answer this week's question to join the board.</p>}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /* ---------------- Accordions ---------------- */
 function Accordion({ items, open, onOpen }) {
   return (

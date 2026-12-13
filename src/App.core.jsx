@@ -1,10 +1,11 @@
 import React from 'react';
 import { S } from './style.js';
-import { CoursePlayer, LessonEditor, ClassSpace, DEFAULT_CUES } from './extra.jsx';
+import { CoursePlayer, LessonEditor, DEFAULT_CUES } from './extra.jsx';
+import { ClassSpace, DEFAULT_WORK } from './classroom.jsx';
 import { setLang, getLang } from './i18n.js';
 import { AuthButton } from './auth.jsx';
 import { BrandMark } from './brand.jsx';
-import { HowItWorks, WHATSAPP, Icon, TeacherPhoto, TeachersSection, Challenge, FeaturesFaq, Modals, TEACHERS, CourseThumb } from './home.jsx';
+import { HowItWorks, WHATSAPP, Icon, TeacherPhoto, TeachersSection, FeaturesFaq, Modals, TEACHERS, CourseThumb } from './home.jsx';
 
 class Core extends React.Component {
   constructor(p) {
@@ -12,9 +13,9 @@ class Core extends React.Component {
     this.state = {
       pos: {}, cues: JSON.parse(JSON.stringify(DEFAULT_CUES)), vurl: {}, cueDone: {}, activeCue: null, cuePick: null, cueChecked: false, playKey: null, lessonSel: {}, lastWatch: null,
       edCid: 'p1', edIdx: 4, edMsg: '', cueDraft: { time: '06:00', page: '25', qn: '2', prompt: '', opts: ['', '', '', ''], correct: '0', expl: '' },
-      modal: null, codeDraft: '', codeMsg: '', codeOk: false, usedCodes: {}, chal: {}, tutor: [], tutorMsg: '', featOpen: 0, faqOpen: null,
+      modal: null, codeDraft: '', codeMsg: '', codeOk: false, usedCodes: {}, tutor: [], tutorMsg: '', featOpen: 0, faqOpen: null,
       tutorDraft: { teacher: 'Omar Khalil', date: '', time: '17:00', mode: 'Online', note: '' },
-      posts: {}, postDraft: '', replyDraft: {}, classCid: null, classTab: 'posts', exams: {}, classMsg: '',
+      posts: {}, postDraft: '', replyDraft: {}, classCid: null, classTab: 'posts', exams: {}, classMsg: '', qwork: JSON.parse(JSON.stringify(DEFAULT_WORK)), workOpen: null,
       classHw: { title: 'Integration practice', due: '2026-12-24', page: 'p.31, Q1–6', lesson: 'Lesson 6 · Integration' },
       classExam: { title: 'Unit mock · P1', when: '2027-01-09T10:00', mins: 90 },
       role: 'student', view: 'home', year: 12, cid: 'p1', bid: 'b12', ctab: 'lessons', q: '', fy: 'All',
@@ -157,7 +158,7 @@ class Core extends React.Component {
     const isStudent = s.role === 'student';
     const enrolled = Object.keys(s.owned).length > 0;
     const navDefs = isStudent
-      ? [['Home', 'home'], ['Years', 'year'], ['Courses', 'courses'], ['Teachers', 'teachers'], ['Bundles', 'bundles'], ['Challenge', 'challenge']].concat(enrolled ? [['Class', 'class'], ['My learning', 'my']] : [])
+      ? [['Home', 'home'], ['Years', 'year'], ['Courses', 'courses'], ['Teachers', 'teachers'], ['Bundles', 'bundles']].concat(enrolled ? [['Class', 'class'], ['My learning', 'my']] : [])
       : s.role === 'teacher' ? [['Teacher dashboard', 'teacher'], ['Class', 'class']] : s.role === 'follow' ? [['Follow-up queue', 'follow']] : [['Admin', 'admin']];
     const viewGroup = { course: 'courses', bundle: 'bundles', checkout: 'courses', paid: 'my', lesson: 'my', tools: 'my' };
     const curNav = viewGroup[s.view] || s.view;
@@ -443,7 +444,7 @@ class Core extends React.Component {
       glossary, arabic: s.arabic, arabicStr: s.arabic ? 'true' : 'false', arabicSw: s.arabic ? 'sw on' : 'sw', toggleArabic: this.set({ arabic: !s.arabic }),
       parent: s.parent, parentStr: s.parent ? 'true' : 'false', parentSw: s.parent ? 'sw on' : 'sw', toggleParent: this.set({ parent: !s.parent }),
       parentHw: s.hw.filter((h) => h.status === 'marked').length + ' marked, ' + s.hw.filter((h) => h.status === 'due').length + ' due.', parentFocus: s.exStatus === 'marked' ? 'Integration (' + integ + '/6 in the latest exam).' : 'Differentiation, Lesson 5.',
-      tTabs: sm([['Submissions', 'subs'], ['In-video questions', 'cues'], ['Create homework', 'create'], ['My courses', 'courses']], 'tTab'), ttCues: s.tTab === 'cues', ttSubs: s.tTab === 'subs', ttCreate: s.tTab === 'create', ttCourses: s.tTab === 'courses',
+      tTabs: sm([['Submissions', 'subs'], ['In-video questions', 'cues'], ['Homework & exams', 'create'], ['My courses', 'courses']], 'tTab'), ttCues: s.tTab === 'cues', ttSubs: s.tTab === 'subs', ttCreate: s.tTab === 'create', ttCourses: s.tTab === 'courses',
       subs, revExam: s.rev === 'exam' && s.exStatus === 'submitted', revHw: !!rhSrc && rhSrc.status === 'submitted', revRows, rh,
       revNone: !((s.rev === 'exam' && s.exStatus === 'submitted') || (rhSrc && rhSrc.status === 'submitted')),
       revHint: subs.length > 1 ? 'Select a submission to review.' : 'Nothing to mark yet. As the student, submit P1 homework or the chapter test.',
@@ -584,9 +585,8 @@ export default class App extends Core {
     </section>
   </> : null}
 
-  {/* ============ TEACHERS / CHALLENGE / QUESTIONS (moved off the home page) ============ */}
+  {/* ============ TEACHERS / QUESTIONS (moved off the home page) ============ */}
   {this.state.view === 'teachers' ? <TeachersSection app={this} page /> : null}
-  {this.state.view === 'challenge' ? <Challenge app={this} page /> : null}
   {this.state.view === 'faq' ? <FeaturesFaq app={this} page /> : null}
 
   {/* ============ YEAR ============ */}
@@ -1198,12 +1198,10 @@ export default class App extends Core {
       </> : null}
 
       {(ttCreate) ? <>
-        <div className="card pad stack" style={S(`gap: 14px; max-width: 640px`)}>
-          <h3 className="h3">Post homework to P1</h3>
-          <label className="lbl">Title<input className="inp" value={nh.title} onChange={nh.onTitle} /></label>
-          <div className="g2"><label className="lbl">Due date<input className="inp" type="date" value={nh.due} onChange={nh.onDue} /></label><label className="lbl">Study Guide page<input className="inp" value={nh.page} onChange={nh.onPage} /></label></div>
-          <label className="lbl">Lesson<select className="inp" value={nh.lesson} onChange={nh.onLesson}><option>Lesson 5 · Differentiating xⁿ</option><option>Lesson 6 · Integration</option><option>Lesson 4 · Sketching curves</option></select></label>
-          <div className="row"><button type="button" className="btn btn-p" onClick={nh.post}>Post homework</button><span className="muted" style={S(`font-size: 13px`)}>{nh.status}</span></div>
+        <div className="card pad stack" style={S(`gap: 12px; max-width: 640px; align-items: flex-start`)}>
+          <h3 className="h3">Homework and exams are made in your class</h3>
+          <p className="muted">Use the maker to build digital homework or a timed exam with multiple choice, connect, fill the blanks and written questions. It is announced on the class board when you publish.</p>
+          <div className="row"><button type="button" className="btn btn-p" onClick={() => this.setState({ view: 'class', classCid: 'p1', classTab: 'homework', workOpen: 'new-homework' })}>New homework</button><button type="button" className="btn btn-w" onClick={() => this.setState({ view: 'class', classCid: 'p1', classTab: 'exams', workOpen: 'new-exam' })}>New exam</button></div>
         </div>
       </> : null}
 
@@ -1271,7 +1269,6 @@ export default class App extends Core {
         <span style={S(`color: #fff; font-weight: 600`)}>Questions? WhatsApp: {WHATSAPP ? <a href={'https://wa.me/' + WHATSAPP} target="_blank" rel="noopener noreferrer" style={S(`text-decoration: underline`)}>+{WHATSAPP}</a> : '[WhatsApp number]'} · [Academy address]</span>
         <nav className="flinks" aria-label="More">
           <button type="button" onClick={() => this.setState({ view: 'teachers' })}>Teachers</button>
-          <button type="button" onClick={() => this.setState({ view: 'challenge' })}>Weekly challenge</button>
           <button type="button" onClick={() => this.setState({ view: 'faq' })}>Questions</button>
         </nav>
         <span>© 2026 Malazim. Not affiliated with Pearson. Pearson Edexcel names describe the qualifications taught.</span>

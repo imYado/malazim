@@ -429,3 +429,39 @@ html.no-scroll .sec,html.no-scroll .main{transform:none!important;animation:none
 .pmenu button:hover{background:rgba(255,255,255,.1)}
 .pmenu-tick{width:14px;color:#F08A4B;font-weight:700}
 .pmenu-note{flex-basis:100%;padding-inline-start:22px;font-size:11.5px;opacity:.65}
+
+/* ---------- Questions (homework, exams, in-video) ---------- */
+.qprompt{font-size:16px;line-height:1.55;font-weight:500}
+.qfill{font-size:16px;line-height:2.3}
+.qblank-w{display:inline-flex;flex-direction:column;vertical-align:baseline;margin:0 4px}
+.qblank{min-width:6ch;max-width:100%;height:34px;padding:0 10px;border:0;border-bottom:2px solid #93AECC;border-radius:8px 8px 0 0;background:#F1F6FC;font-size:15px;outline:none;color:var(--ink)}
+.qblank:focus{border-bottom-color:var(--accent);background:#EEF3F9}
+.qblank.right{border-bottom-color:var(--ok);background:#E9F5EF}
+.qblank.wrong{border-bottom-color:var(--coral);background:#FBEFE7;text-decoration:line-through}
+.qfix{font-size:12.5px;line-height:1.3;color:var(--ok);font-weight:600}
+.qmatch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qmatch .opt{min-height:46px;padding:8px 12px;gap:10px}
+.qmatch .opt.paired{border-color:#93AECC}
+.qmatch .opt.mright{border-color:var(--ok)}
+.qmatch .opt.mwrong{border-color:var(--coral)}
+.qmatch .opt .qfix{flex-basis:100%}
+.qmatch .opt.mwrong{flex-wrap:wrap}
+.qdot{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;border:1.5px dashed #C9D5E4;flex-shrink:0;font-size:12px;font-weight:700;color:#fff}
+.qdot.on{border:0}
+.qrow{display:flex;align-items:center;gap:8px}
+.qrow .inp{flex:1;min-width:0}
+.qradio{display:flex;align-items:center;gap:6px;cursor:pointer}
+.qradio input{width:18px;height:18px;accent-color:var(--accent)}
+.tabn{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-inline-start:6px;border-radius:999px;background:var(--coral);color:#fff;font-size:11px;font-weight:700}
+.pollopt{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:8px 14px;border-radius:10px;border:1px solid #E3EAF3;background:#fff;text-align:start;font-size:14.5px;overflow:hidden}
+.pollopt:hover{border-color:var(--accent)}
+.pollopt.on{border-color:var(--accent);font-weight:600}
+.pollbar{position:absolute;inset-inline-start:0;top:0;bottom:0;background:#E4EDF7;z-index:0}
+.pollopt.on .pollbar{background:#D3E1F1}
+.pollt,.pollpc{position:relative;z-index:1}
+.pollt{flex:1}
+.pollpc{font-size:13px;color:#5B6478}
+.examtimer{position:sticky;top:76px;z-index:5;align-self:flex-end;display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:var(--navy);color:#fff;font-size:13px;box-shadow:0 6px 18px rgba(22,34,58,.18)}
+.examtimer b{font-size:18px}
+.examtimer.low{background:var(--coral)}
+@media (max-width:560px){.qmatch{gap:6px}.qmatch .opt{font-size:14px;padding:8px}}
