@@ -96,14 +96,6 @@ class Core extends React.Component {
       C('p4', 13, 'IAL', 'Maths', 'Pure Mathematics 4', 'P4', 'WMA14/01', 'Sara Haddad', 150000, ['Partial fractions', 'Binomial expansion', 'Parametric equations', 'Differentiation', 'Integration', 'Vectors', 'Proof'], { exams: '2 online exams + full unit mock' }),
       C('s2', 13, 'IAL', 'Maths', 'Statistics 2', 'S2', 'WST02/01', 'Lina Farouk', 150000, ['Binomial and Poisson distributions', 'Continuous random variables', 'Continuous distributions', 'Hypothesis testing'], { lessons: 20, exams: '2 online exams + full unit mock' }),
       C('ma11x', 11, 'IGCSE', 'Maths', 'Mathematics A · Exam practice', 'Maths A practice', '4MA1', 'Sara Haddad', 90000, ['Past paper walkthroughs', 'Problem solving', 'Timed mock 1', 'Timed mock 2'], { tier: 'Higher', lessons: 12, has: ['videos', 'digital', 'exams'] }),
-      // American curriculum
-      C('apcalc', null, 'AP', 'Maths', 'AP Calculus AB', 'AP Calc AB', 'AP Calculus AB', 'Omar Khalil', 160000, ['Limits and continuity', 'Derivatives', 'Applications of derivatives', 'Integrals', 'Differential equations', 'Applications of integrals'], { grade: 12, has: ['videos', 'digital', 'homework', 'exams'] }),
-      C('satm', null, 'SAT', 'Maths', 'SAT Math', 'SAT Math', 'Digital SAT', 'Sara Haddad', 140000, ['Algebra', 'Advanced math', 'Problem solving and data', 'Geometry and trigonometry', 'Full practice tests'], { grade: 11, has: ['videos', 'digital', 'exams'] }),
-      C('apphys', null, 'AP', 'Physics', 'AP Physics 1', 'AP Phys 1', 'AP Physics 1', 'Yousif Adel', 160000, ['Kinematics', 'Forces', 'Energy', 'Momentum', 'Rotation', 'Oscillations'], { grade: 11, has: ['videos', 'digital', 'homework', 'exams'] }),
-      // Iraqi curriculum (ministerial exams)
-      C('iqma12', null, 'IQ12', 'Maths', 'Mathematics · 6th preparatory', 'Maths 6th prep', 'Scientific branch', 'Rana Aziz', 100000, ['Complex numbers', 'Conic sections', 'Derivatives', 'Integration', 'Differential equations'], { grade: 12, has: ['videos', 'print', 'exams'] }),
-      C('iqph12', null, 'IQ12', 'Physics', 'Physics · 6th preparatory', 'Physics 6th prep', 'Scientific branch', 'Yousif Adel', 100000, ['Capacitors', 'Electromagnetic induction', 'Alternating current', 'Electromagnetic waves', 'Quantum physics'], { grade: 12, has: ['videos', 'print', 'homework'] }),
-      C('iqch9', null, 'IQ9', 'Chemistry', 'Chemistry · 3rd intermediate', 'Chem 3rd int.', 'Ministerial exam', 'Ali Kareem', 60000, ['Chemical bonds', 'Acids and bases', 'Salts', 'Carbon chemistry'], { grade: 9, lessons: 0, has: ['print', 'exams'] })
     ];
     const bundles = [
       { id: 'b10', tag: 'Year 10 · IGCSE', title: 'Year 10 Subject Bundle · Mathematics A', units: ['ma10'], price: 110000, extra: 'Includes the Year 10 course with all its worksheets and chapter tests.' },
@@ -591,11 +583,11 @@ export default class App extends Core {
     <section className="sec band intro">
       <h2 className="h2">Find your courses.</h2>
       <div className="g3 yrs">
-        {CURRICULA.map((cu) => (
-          <button key={cu.id} type="button" className="card ccard" onClick={() => this.setState({ view: 'courses', cf: { exams: cu.exams, grade: 'all', subject: null } })}>
-            <span className="eyebrow">{cu.note}</span>
-            <h3 style={S(`font-size: 24px; letter-spacing: -0.03em`)}>{cu.label}</h3>
-            <span className="row between" style={S(`font-size: 13px; color: #5B6478`)}><span>{cu.exams.map((e) => EXAMS[e]).join(' · ')}</span><span style={S(`color: ${accent}; font-weight: 500`)}>Open <Icon name="next" size={14} className="flip" /></span></span>
+        {CURRICULA[0].exams.map((e) => (
+          <button key={e} type="button" className="card ccard" onClick={() => this.setState({ view: 'courses', cf: { exams: [e], grade: 'all', subject: null } })}>
+            <span className="eyebrow">{CURRICULA[0].note}</span>
+            <h3 style={S(`font-size: 24px; letter-spacing: -0.03em`)}>{EXAM_LONG[e]}</h3>
+            <span className="row between" style={S(`font-size: 13px; color: #5B6478`)}><span>{{ IGCSE: 'Grades 9–10 · Years 10–11', IAS: 'Grade 11 · Year 12', IAL: 'Grade 12 · Year 13' }[e]}</span><span style={S(`color: ${accent}; font-weight: 500`)}>Open <Icon name="next" size={14} className="flip" /></span></span>
           </button>
         ))}
       </div>

@@ -7,14 +7,13 @@ import { lessonsFor } from './extra.jsx';
    Teachers make collections (one per exam + subject, e.g. "IGCSE Maths" or "AP Calculus AB").
    A student's profile = { grade, exams: [...] } picks what is "made for you". */
 export const CURRICULA = [
-  { id: 'british', label: 'British curriculum', note: 'Pearson Edexcel', exams: ['IGCSE', 'IAS', 'IAL'] },
-  { id: 'american', label: 'American curriculum', note: 'College Board', exams: ['SAT', 'AP'] },
-  { id: 'iraqi', label: 'Iraqi curriculum', note: 'Ministry of Education', exams: ['IQ9', 'IQ12'] }
+  { id: 'british', label: 'British curriculum', note: 'Pearson Edexcel', exams: ['IGCSE', 'IAS', 'IAL'] }
+  // More curricula (American, Iraqi…) can be added here later.
 ];
-export const EXAMS = { IGCSE: 'IGCSE', IAS: 'AS Level', IAL: 'A Level', SAT: 'SAT', AP: 'AP', IQ9: '3rd intermediate', IQ12: '6th preparatory' };
-export const EXAM_LONG = { IGCSE: 'International GCSE', IAS: 'International AS Level', IAL: 'International A Level', SAT: 'SAT', AP: 'AP (Advanced Placement)', IQ9: '3rd intermediate · ministerial exam', IQ12: '6th preparatory · ministerial exam' };
+export const EXAMS = { IGCSE: 'IGCSE', IAS: 'AS Level', IAL: 'A Level' };
+export const EXAM_LONG = { IGCSE: 'International GCSE', IAS: 'International AS Level', IAL: 'International A Level' };
 export const ALL_EXAMS = CURRICULA.flatMap((c) => c.exams);
-export const GRADES = [7, 8, 9, 10, 11, 12];
+export const GRADES = [9, 10, 11, 12];
 export const gradeOf = (c) => (c.grade != null ? c.grade : c.year - 1);
 export const curriculumOf = (exam) => (CURRICULA.find((c) => c.exams.includes(exam)) || {}).id;
 // British courses also show the UK year (Grade 11 = Year 12)

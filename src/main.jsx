@@ -4,7 +4,7 @@ import App from './App.core.jsx';
 import './styles.css';
 import { initLang } from './i18n.js';
 import { current, subscribe, saveProfile } from './accounts.js';
-import { checkAccess } from './catalog.jsx';
+import { checkAccess, ALL_EXAMS } from './catalog.jsx';
 
 // Who may see what: logged-out visitors and students see student pages; teachers their own tools; admins everything.
 const HOME_OF = { student: 'home', teacher: 'teacher', follow: 'follow', admin: 'admin' };
@@ -50,6 +50,12 @@ class Site extends App {
       if (saved) Object.assign(this.state, saved);
       this.state.vurl = JSON.parse(localStorage.getItem(SAVE_KEY + '-v') || '{}');
     } catch (e) { /* storage unavailable */ }
+    { // forget collections and exams that are no longer offered
+      const ids = new Set(this.data().courses.map((c) => c.id)); const keep = (o) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => ids.has(k)));
+      ['owned', 'until', 'expired', 'ip'].forEach((k) => { this.state[k] = keep(this.state[k]); });
+      const ex = (p) => (p && p.exams ? Object.assign({}, p, { exams: p.exams.filter((e) => ALL_EXAMS.includes(e)) }) : p);
+      this.state.profile = ex(this.state.profile); this.state.cf = ex(this.state.cf);
+    }
     Object.assign(this.state, checkAccess(this.state));
     Object.assign(this.state, fromHash());
     this.state.playing = false; this.state.activeCue = null;
@@ -66,7 +72,7 @@ class Site extends App {
       const o = { account: acc, role, view: keep ? this.state.view : HOME_OF[role] };
       // students: use the grade and exams saved on the account, or ask for them once
       if (acc && acc.role === 'student') {
-        if (acc.profile) { o.profile = acc.profile; if (!this.state.cf) o.cf = { exams: acc.profile.exams, grade: acc.profile.grade, subject: null }; }
+        if (acc.profile) { o.profile = Object.assign({}, acc.profile, { exams: (acc.profile.exams || []).filter((e) => ALL_EXAMS.includes(e)) }); acc.profile = o.profile; if (!this.state.cf) o.cf = { exams: acc.profile.exams, grade: acc.profile.grade, subject: null }; }
         else if (!this.state.profile) o.askProfile = true;
         else saveProfile(this.state.profile);
       }

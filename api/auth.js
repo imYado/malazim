@@ -3,7 +3,7 @@ import { sql } from './_lib/db.js';
 import { handler, send, hashPassword, checkPassword, startSession, endSession, sessionUser, publicUser, newId } from './_lib/core.js';
 import { fieldsError, normUser, normPhone, normEmail, pwOk } from '../src/account-rules.js';
 
-const EXAM_IDS = ['IGCSE', 'IAS', 'IAL', 'SAT', 'AP', 'IQ9', 'IQ12'];
+const EXAM_IDS = ['IGCSE', 'IAS', 'IAL'];
 const LOCK_AFTER = 10; const LOCK_MIN = 15;
 
 export default handler(async (req, res, b) => {
