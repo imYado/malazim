@@ -14,36 +14,41 @@ This is a front-end demo. Progress, posts, homework and exam data are saved in t
 
 ## Accounts and roles
 
-Three kinds of account: **student**, **teacher** and **admin** (`src/accounts.js`, screens in `src/auth.jsx`).
+Three kinds of account: **student**, **teacher** and **admin**.
 
 - An account has a `@username`, a phone number (Iraqi mobile, saved as `07XXXXXXXXX`), an optional email and a password.
 - Usernames need at least 4 characters (English letters, numbers, `_`, `.`), unless an admin makes the account.
 - People log in with their username or phone number (or email if they gave one) and their password.
 - Students sign themselves up. Teachers and admins are made by an admin under **Admin → Accounts**, where an admin can also change roles, set a new password and delete accounts.
 - Admins can view the site as any role (the "View as" switch in the footer). Teachers only see teacher pages; students and visitors only see student pages.
-- Passwords are stored only as salted PBKDF2-SHA256 hashes.
 
-**First admin.** It is read from build settings, so personal details stay out of this public repository. Put these in `.env.local` (git-ignored) or in your host's environment variables:
+### Online: Neon Postgres + Vercel Functions
+
+When the site is built with `VITE_ACCOUNTS=api`, accounts live in a Neon Postgres database behind the functions in `api/`:
+
+| File | What it does |
+| --- | --- |
+| `api/auth.js` | `GET` who is logged in · `POST {action}`: `login`, `signup`, `logout`, `password` |
+| `api/users.js` | Admin only: list, create, change role / set password, delete |
+| `api/_lib/db.js` | Neon connection (`DATABASE_URL`); creates the tables on first use and adds the first admin |
+| `api/_lib/core.js` | PBKDF2 password hashing, sessions, JSON helpers |
+| `src/account-rules.js` | Username / phone / password rules shared by the website and the server |
+
+Security: passwords are stored as salted PBKDF2-SHA256 hashes; sessions are random tokens in an `HttpOnly`, `SameSite=Lax` cookie (only a hash of the token is stored); an account is locked for 15 minutes after 10 wrong passwords; role checks happen on the server.
+
+Vercel settings (Project → Settings → Environment Variables):
 
 ```
-VITE_ADMIN_USERNAME=yourname
-VITE_ADMIN_PHONE=07XXXXXXXXX
-VITE_ADMIN_PASSWORD_HASH=   # node scripts/hash-password.mjs 'the password'
+VITE_ACCOUNTS=api
+ADMIN_USERNAME=yourname          # first admin, added once if that username doesn't exist
+ADMIN_PHONE=07XXXXXXXXX
+ADMIN_PASSWORD_HASH=pbkdf2:...   # node scripts/hash-password.mjs 'the password'
+DATABASE_URL=...                 # added for you when you connect a Neon database (Storage → Neon)
 ```
 
-**Before launch:** accounts are currently kept in the browser (localStorage). That means an account only exists on the device where it was made, and the role checks can be bypassed by anyone who edits their browser storage. Move accounts to a real backend first, e.g. Supabase Auth plus a `profiles` table (username, phone, role) protected by row-level security, with username login done through a server-side lookup.
+### Offline laptop file
 
-## Email login (Supabase, not wired in yet)
-
-Login uses [Supabase Auth](https://supabase.com/docs/guides/auth) with email + password and email confirmation (`src/auth.jsx`).
-
-1. Create a free project at supabase.com.
-2. Copy `.env.example` to `.env` and fill in the project URL and publishable key (Project Settings → API). On Vercel, add the same two variables.
-3. Authentication → URL Configuration: set **Site URL** to the live address and add it (and `http://localhost:5173`) to **Redirect URLs**.
-4. Authentication → Sign In / Providers → Email: keep **Confirm email** on, set minimum password length to 8 and require lowercase, uppercase, digits and symbols, so the server enforces the same rules as the checklist.
-5. Authentication → Emails → SMTP Settings: add a custom SMTP sender (e.g. Resend). The built-in sender only delivers to your own team's addresses, at 2 emails per hour.
-
-The site still works without the keys; the Log in window then says login is not connected.
+Without `VITE_ACCOUNTS=api` (for example the single-file build), accounts are kept in the browser's localStorage, so they only exist on that device. The first admin then comes from `VITE_ADMIN_USERNAME`, `VITE_ADMIN_PHONE` and `VITE_ADMIN_PASSWORD_HASH` in `.env.local` (git-ignored).
 
 ## Lesson videos and quality
 

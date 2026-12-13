@@ -80,6 +80,8 @@ const D = {
   'Quality': 'الجودة', 'Auto': 'تلقائي', 'adjusts to your connection': 'تتكيّف مع سرعة اتصالك', ' · demo': ' · تجريبي', '· demo': '· تجريبي', 'This video has one quality.': 'لهذا الفيديو جودة واحدة.',
   'Video link (HLS .m3u8 with 720p and up, or MP4)': 'رابط الفيديو (HLS ‎.m3u8 بجودة 720p فأعلى، أو MP4)',
   // Accounts
+  'No connection. Check your internet and try again.': 'لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى.', 'Too many tries. Please wait 15 minutes and try again.': 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى.',
+  'The database is not connected yet.': 'قاعدة البيانات غير متصلة بعد.', 'Log in first.': 'سجّل الدخول أولًا.', 'Unknown role.': 'دور غير معروف.',
   'Username': 'اسم المستخدم', 'Phone number': 'رقم الهاتف', 'Email': 'البريد الإلكتروني', '(optional)': '(اختياري)', 'Username or phone number': 'اسم المستخدم أو رقم الهاتف',
   'At least 4 characters: English letters, numbers, _ or .': '4 أحرف على الأقل: حروف إنجليزية أو أرقام أو _ أو .',
   'Wrong username, phone or password.': 'اسم المستخدم أو الهاتف أو كلمة المرور غير صحيح.', 'Choose a username.': 'اختر اسم مستخدم.',

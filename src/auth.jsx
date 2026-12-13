@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PW_RULES, pwOk, signUp, logIn, logOut, changePassword, current, subscribe, all, createAccount, adminSetPassword, adminSetRole, adminRemove, ROLES } from './accounts.js';
+import { PW_RULES, pwOk, signUp, logIn, logOut, changePassword, current, subscribe, all, loadAll, createAccount, adminSetPassword, adminSetRole, adminRemove, ROLES } from './accounts.js';
 
 /* ---------------- Log in / sign up ----------------
    Accounts: @username (4+ characters), phone number, optional email, password. See accounts.js. */
@@ -183,6 +183,7 @@ export function AccountsAdmin() {
   const me = useAccount();
   const [, bump] = useState(0);
   useEffect(() => subscribe(() => bump((n) => n + 1)), []);
+  useEffect(() => { loadAll(); }, []);
   const [f, setF] = useState(EMPTY);
   const [role, setRole] = useState('teacher');
   const [show, setShow] = useState(false);
@@ -218,9 +219,9 @@ export function AccountsAdmin() {
                 <bdi className="muted" dir="ltr" data-noi18n style={{ fontSize: 13 }}>{a.phone}{a.email ? ' · ' + a.email : ''}</bdi>
               </div>
               <div className="row" style={{ gap: 6 }}>
-                <select className="inp" style={{ minHeight: 34, padding: '4px 8px', width: 'auto' }} aria-label="Role" value={a.role} disabled={me && a.id === me.id} onChange={(e) => say(adminSetRole(a.id, e.target.value), 'Role changed.')}>{ROLES.map(([r, l]) => <option key={r} value={r}>{l}</option>)}</select>
+                <select className="inp" style={{ minHeight: 34, padding: '4px 8px', width: 'auto' }} aria-label="Role" value={a.role} disabled={me && a.id === me.id} onChange={async (e) => say(await adminSetRole(a.id, e.target.value), 'Role changed.')}>{ROLES.map(([r, l]) => <option key={r} value={r}>{l}</option>)}</select>
                 <button type="button" className="btn btn-sm btn-w" onClick={() => setReset(reset && reset[0] === a.id ? null : [a.id, ''])}>Set password</button>
-                {me && a.id !== me.id ? <button type="button" className="btn btn-sm btn-g" onClick={() => say(adminRemove(a.id), 'Account deleted.')}>Delete</button> : null}
+                {me && a.id !== me.id ? <button type="button" className="btn btn-sm btn-g" onClick={async () => say(await adminRemove(a.id), 'Account deleted.')}>Delete</button> : null}
               </div>
               {reset && reset[0] === a.id ? (
                 <div className="stack" style={{ gap: 8, flexBasis: '100%' }}>
