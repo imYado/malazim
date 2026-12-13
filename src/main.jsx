@@ -4,6 +4,7 @@ import App from './App.core.jsx';
 import './styles.css';
 import { initLang } from './i18n.js';
 import { current, subscribe, saveProfile } from './accounts.js';
+import { checkAccess } from './catalog.jsx';
 
 // Who may see what: logged-out visitors and students see student pages; teachers their own tools; admins everything.
 const HOME_OF = { student: 'home', teacher: 'teacher', follow: 'follow', admin: 'admin' };
@@ -18,7 +19,7 @@ function guard(o, acc) {
 }
 
 const SAVE_KEY = 'academy-demo-v1';
-const SAVED = ['role', 'owned', 'ip', 'hw', 'exStatus', 'a1', 'a2', 'a3', 'a4', 'mk', 'exFb', 'book', 'staff', 't', 'qDone', 'bms',
+const SAVED = ['role', 'owned', 'until', 'expired', 'ip', 'hw', 'exStatus', 'a1', 'a2', 'a3', 'a4', 'mk', 'exFb', 'book', 'staff', 't', 'qDone', 'bms',
   'tasks', 'fu', 'live', 'liveReq', 'helpSent', 'helpText', 'purchases', 'bp', 'sitting', 'arabic', 'parent', 'nh', 'nhPosted', 'lastPaid', 'pos', 'cues', 'cueDone', 'lessonSel', 'posts', 'exams', 'qwork', 'watched', 'profile', 'cf', 'tutor', 'usedCodes'];
 const VIEWS = ['home', 'year', 'sections', 'courses', 'course', 'bundle', 'lesson', 'checkout', 'paid', 'bundles', 'my', 'tools', 'teacher', 'follow', 'admin', 'class', 'faq', 'tutor', 'mycourses'];
 
@@ -49,6 +50,7 @@ class Site extends App {
       if (saved) Object.assign(this.state, saved);
       this.state.vurl = JSON.parse(localStorage.getItem(SAVE_KEY + '-v') || '{}');
     } catch (e) { /* storage unavailable */ }
+    Object.assign(this.state, checkAccess(this.state));
     Object.assign(this.state, fromHash());
     this.state.playing = false; this.state.activeCue = null;
     this.state.account = current();

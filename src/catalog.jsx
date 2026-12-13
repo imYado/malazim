@@ -165,6 +165,7 @@ export function ProfileModal({ value, onSave, onClose, first }) {
 export function CollectionCard({ app, c }) {
   const s = app.state;
   const owned = !!s.owned[c.id];
+  const ended = !owned && !!(s.expired || {})[c.id];
   const n = lessonsFor(app, c.id).length;
   const seen = owned ? lessonsFor(app, c.id).filter((_, i) => (s.watched || {})[c.id + '-' + i]).length : 0;
   return (
@@ -172,7 +173,7 @@ export function CollectionCard({ app, c }) {
       <CourseThumb c={c} />
       <div className="row" style={{ gap: 6 }}>
         <span className="chip a">{EXAMS[c.qual]}</span>
-        {c.soon ? <span className="chip o">Coming soon</span> : owned ? <span className="chip d">Owned</span> : null}
+        {c.soon ? <span className="chip o">Coming soon</span> : owned ? <span className="chip d">Owned</span> : ended ? <span className="chip o">Expired</span> : null}
       </div>
       <h3 className="h3">{c.title}</h3>
       <p className="muted" style={{ fontSize: 14 }}>{has(c, 'videos') && !c.soon ? `${gradeLabel(c)} · ${n} video${n === 1 ? '' : 's'}` : gradeLabel(c)}</p>
@@ -183,9 +184,11 @@ export function CollectionCard({ app, c }) {
           <span className="muted" style={{ fontSize: 12.5 }}>{`${seen} of ${n} watched`}</span>
         </div>
       ) : null}
+      {owned && (s.until || {})[c.id] ? <span className="muted" style={{ fontSize: 12.5 }}>{'Access until ' + fmtDay(s.until[c.id])}</span> : null}
+      {ended ? <span className="muted" style={{ fontSize: 12.5 }}>{'Ended ' + fmtDay(s.expired[c.id])}</span> : null}
       <div className="row between" style={{ paddingTop: 12, borderTop: '1px solid #E3EAF3', fontSize: 14, marginTop: 'auto' }}>
         <span className="row" style={{ gap: 8 }}><TeacherPhoto name={c.teacher === 'To be announced' ? 'T B' : c.teacher} size="26px" /><span className="muted">{c.teacher}</span></span>
-        <span style={{ fontWeight: 500 }}>{c.soon ? '' : owned ? 'Continue' : app.fmt(c.price)}</span>
+        <span style={{ fontWeight: 500 }}>{c.soon ? '' : owned ? 'Continue' : ended ? 'Renew · ' + app.fmt(extendPrice(c)) : app.fmt(c.price)}</span>
       </div>
     </button>
   );
@@ -320,10 +323,11 @@ export function MyCourses({ app }) {
   const s = app.state;
   const set = (o) => app.setState(o);
   const own = app.data().courses.filter((c) => s.owned[c.id]);
+  const old = app.data().courses.filter((c) => !s.owned[c.id] && (s.expired || {})[c.id]);
   return (
     <section className="sec" style={{ paddingTop: 40 }}>
       <div className="stack" style={{ gap: 8 }}><h1 className="h1">My courses</h1><p className="lead muted">Everything you've bought, with your progress.</p></div>
-      {own.length ? <div className="g3">{own.map((c) => <CollectionCard key={c.id} app={app} c={c} />)}</div> : (
+      {own.length ? <div className="g3">{own.map((c) => <CollectionCard key={c.id} app={app} c={c} />)}</div> : old.length ? null : (
         <div className="card pad stack" style={{ gap: 12, alignItems: 'flex-start' }}>
           <h3 className="h3">You haven't bought a collection yet.</h3>
           <p className="muted">Start with the courses made for you, or try a free lesson.</p>
@@ -331,6 +335,22 @@ export function MyCourses({ app }) {
         </div>
       )}
       {own.length ? <button type="button" className="btn btn-w" style={{ alignSelf: 'flex-start' }} onClick={() => set({ view: 'my' })}>Study tools and progress</button> : null}
+      {old.length ? <><div className="stack" style={{ gap: 6, marginTop: 12 }}><h2 className="h2">Expired</h2><p className="muted">Renew for a year at 20% of the price. Your progress is kept.</p></div><div className="g3">{old.map((c) => <CollectionCard key={c.id} app={app} c={c} />)}</div></> : null}
     </section>
   );
+}
+
+/* ---------------- One-year access ---------------- */
+export const YEAR_MS = 365 * 24 * 3600 * 1000;
+export const EXTEND_RATE = 0.2;
+export const extendPrice = (c) => Math.round((c.price * EXTEND_RATE) / 250) * 250;
+export const fmtDay = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+// Gives every owned collection an end date, and moves ended ones to `expired`.
+export function checkAccess(s) {
+  const now = Date.now(); const owned = Object.assign({}, s.owned || {}); const until = Object.assign({}, s.until || {}); const expired = Object.assign({}, s.expired || {});
+  Object.keys(owned).forEach((id) => {
+    if (!until[id]) until[id] = now + YEAR_MS;
+    if (until[id] <= now) { delete owned[id]; expired[id] = until[id]; }
+  });
+  return { owned, until, expired };
 }

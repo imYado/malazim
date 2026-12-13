@@ -294,6 +294,7 @@ export class CoursePlayer extends React.Component {
                   {url && !this.state.levels.length ? <span className="pmenu-note" style={{ padding: '4px 10px 6px' }}>This video has one quality.</span> : null}
                 </div>
               ) : null}
+              <div className="pwm" aria-hidden="true"><img src="logo.png" alt="" /><span>Malazim</span></div>
               <div className="pctl" onPointerUp={(e) => e.stopPropagation()} onMouseEnter={() => { this.overCtl = true; clearTimeout(this.hideT); }} onMouseLeave={() => { this.overCtl = false; this.poke(isPlaying); }}>
                 <div className="pbar" role="slider" aria-label="Seek" aria-valuemin={0} aria-valuemax={dur} aria-valuenow={Math.round(t)} aria-valuetext={mmss(t)}
                   onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); this.drag = true; seekAt(e); }}

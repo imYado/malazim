@@ -2,7 +2,7 @@ import React from 'react';
 import { S } from './style.js';
 import { CoursePlayer, LessonEditor, DEFAULT_CUES } from './extra.jsx';
 import { ClassSpace, DEFAULT_WORK } from './classroom.jsx';
-import { CoursesPage, TeacherPage, MyCourses, ProfileModal, CURRICULA, EXAMS, EXAM_LONG, gradeLabel, includesText, courseTabs, IncludesRow, MalzamaTab } from './catalog.jsx';
+import { CoursesPage, TeacherPage, MyCourses, ProfileModal, CURRICULA, EXAMS, EXAM_LONG, gradeLabel, includesText, courseTabs, IncludesRow, MalzamaTab, YEAR_MS, extendPrice, fmtDay } from './catalog.jsx';
 import { setLang, getLang } from './i18n.js';
 import { AuthButton, AccountsAdmin } from './auth.jsx';
 import { saveProfile } from './accounts.js';
@@ -22,7 +22,7 @@ class Core extends React.Component {
       classExam: { title: 'Unit mock · P1', when: '2027-01-09T10:00', mins: 90 },
       role: 'student', view: 'home', year: 12, cid: 'p1', bid: 'b12', ctab: 'lessons', q: '', fy: 'All',
       secMode: 'year', track: 'Medical', secYear: 12,
-      owned: {}, ip: {}, cart: [], delivery: 'pickup', purchases: [], lastPaid: '',
+      owned: {}, until: {}, expired: {}, ip: {}, cart: [], delivery: 'pickup', purchases: [], lastPaid: '',
       t: 226, playing: false, qShown: false, qPick: null, qChecked: false, qDone: false, bms: [], lessonFree: true,
       hw: [
         { id: 'hw1', title: 'Differentiation basics', due: 'Thu 17 Dec', lesson: 'Lesson 5 · Differentiating xⁿ', page: 'Study Guide p.24–25, Q1–8', status: 'due', answer: '', files: [], mark: '', fb: '' },
@@ -130,7 +130,7 @@ class Core extends React.Component {
       const owned = !!s.owned[c.id];
       return Object.assign({}, c, {
         qualLabel: EXAM_LONG[c.qual], yearLabel: gradeLabel(c), tierLabel: c.tier ? ' · ' + c.tier + ' tier' : '',
-        access: c.qual === 'IGCSE' ? '12 months' : 'Until your next sitting + 12 months',
+        access: owned && s.until[c.id] ? 'Until ' + fmtDay(s.until[c.id]) : '1 year from purchase',
         priceLabel: c.soon ? 'Coming soon' : owned ? 'Owned' : fmt(c.price),
         badge: c.soon ? 'Coming soon' : owned ? 'Owned' : c.qual, badgeCls: c.soon ? 'chip o' : owned ? 'chip d' : 'chip a',
         open: go('course', { cid: c.id, ctab: 'lessons', q: s.q })
@@ -199,7 +199,9 @@ class Core extends React.Component {
       return { n, title: t, meta: p1 ? (n === 5 ? '09:30 · Study Guide pp.22–26' : (done ? 'Watched' : 'Study Guide pp.' + (n * 5 + 1) + '–' + (n * 5 + 5))) : 'Study Guide chapter ' + n, playable, static: !playable, cta: s.t > 226 ? 'Continue ' + this.mmss(s.t) : 'Play', status: done ? 'Watched' : 'Not started', stCls: done ? 'chip d' : 'chip' };
     });
     const c0 = Object.assign({}, cc, {
-      isOwned: owned, notOwned: !owned, canBuy: !owned && !cc.soon, isSoon: cc.soon, hasFree: cc.id === 'p1',
+      isOwned: owned, notOwned: !owned, canBuy: !owned && !s.expired[cc.id] && !cc.soon, isExpired: !owned && !!s.expired[cc.id],
+      untilText: owned ? 'Access until ' + fmtDay(s.until[cc.id]) : '', endedText: s.expired[cc.id] ? 'Your access ended on ' + fmtDay(s.expired[cc.id]) + '.' : '',
+      extendLabel: (owned ? 'Extend 1 more year · ' : 'Renew for 1 year · ') + fmt(extendPrice(cc)), extend: () => this.setState({ cart: [{ kind: 'extend', id: cc.id, ip: {} }], view: 'checkout' }), isSoon: cc.soon, hasFree: cc.id === 'p1',
       priceText: fmt(cc.price), lessonList,
       ipLabel: owned ? (hasIP ? 'Added' : 'Not added · IQD 50,000') : 'Optional · IQD 50,000',
       noIP: !hasIP, hasIP,
@@ -277,11 +279,16 @@ class Core extends React.Component {
     // Checkout
     const cart = s.cart;
     const cartRows = cart.map((it, i) => {
-      const ids = it.kind === 'bundle' ? bById[it.id].units.filter((u) => !s.owned[u] || true) : [it.id];
-      const base = it.kind === 'bundle' ? bById[it.id].remain : it.kind === 'ip' ? 0 : byId[it.id].price;
+      const ext = it.kind === 'extend';
+      const ids = ext ? [] : it.kind === 'bundle' ? bById[it.id].units : [it.id];
+      const base = it.kind === 'bundle' ? bById[it.id].remain : it.kind === 'ip' ? 0 : ext ? extendPrice(byId[it.id]) : byId[it.id].price;
+      if (ext) {
+        const from = Math.max(Date.now(), s.until[it.id] || s.expired[it.id] || 0);
+        return { title: (s.owned[it.id] ? 'Extend access · ' : 'Renew access · ') + byId[it.id].title, sub: 'One more year, until ' + fmtDay(from + YEAR_MS), priceText: fmt(base), remove: () => this.setState({ cart: this.state.cart.filter((_, j) => j !== i) }), ipRows: [], base, ipCount: 0 };
+      }
       return {
         title: it.kind === 'bundle' ? bById[it.id].title : it.kind === 'ip' ? 'In-person exams · ' + byId[it.id].short : byId[it.id].title + ' (' + byId[it.id].code + ')',
-        sub: it.kind === 'bundle' ? (bById[it.id].credit ? 'Credit applied for units you own' : bById[it.id].unitsLabel) : it.kind === 'ip' ? 'Add-on for a course you own' : 'One-time payment · ' + course(byId[it.id]).access,
+        sub: it.kind === 'bundle' ? (bById[it.id].credit ? 'Credit applied for units you own' : bById[it.id].unitsLabel) : it.kind === 'ip' ? 'Add-on for a course you own' : 'One-time payment · 1 year of access',
         priceText: it.kind === 'ip' ? '' : fmt(base),
         remove: () => this.setState({ cart: this.state.cart.filter((_, j) => j !== i) }),
         ipRows: ids.filter((u) => !s.ip[u]).map((u) => {
@@ -294,17 +301,19 @@ class Core extends React.Component {
     const sub = cartRows.reduce((a, r) => a + r.base, 0);
     const ipN = cartRows.reduce((a, r) => a + r.ipCount, 0);
     const cartTotal = sub + ipN * 50000;
+    const onlyExtend = cart.length > 0 && cart.every((it) => it.kind === 'extend');
     const pay = () => {
-      const st = this.state; const own = Object.assign({}, st.owned); const ip = Object.assign({}, st.ip); const names = []; const purch = st.purchases.slice();
+      const st = this.state; const now = Date.now(); const own = Object.assign({}, st.owned); const until = Object.assign({}, st.until); const expired = Object.assign({}, st.expired); const ip = Object.assign({}, st.ip); const names = []; const purch = st.purchases.slice();
       st.cart.forEach((it) => {
         const ids = it.kind === 'bundle' ? bById[it.id].units : [it.id];
-        if (it.kind !== 'ip') ids.forEach((u) => { own[u] = true; });
+        if (it.kind === 'extend') { until[it.id] = Math.max(now, until[it.id] || 0) + YEAR_MS; own[it.id] = true; delete expired[it.id]; }
+        else if (it.kind !== 'ip') ids.forEach((u) => { if (!own[u]) until[u] = now + YEAR_MS; own[u] = true; delete expired[u]; });
         Object.keys(it.ip).forEach((u) => { if (it.ip[u]) ip[u] = true; });
-        const label = it.kind === 'bundle' ? bById[it.id].title : it.kind === 'ip' ? 'In-person add-on · ' + byId[it.id].short : byId[it.id].short;
+        const label = it.kind === 'extend' ? 'One more year · ' + byId[it.id].short : it.kind === 'bundle' ? bById[it.id].title : it.kind === 'ip' ? 'In-person add-on · ' + byId[it.id].short : byId[it.id].short;
         names.push(label);
         purch.push({ who: 'Demo Student', item: label, ip: Object.keys(it.ip).filter((u) => it.ip[u]).map((u) => byId[u].short).join(', ') || '—', paid: 'Demo' });
       });
-      this.setState({ owned: own, ip, cart: [], view: 'paid', purchases: purch, lastPaid: names.join(', '), cid: st.cart[0] && st.cart[0].kind !== 'bundle' ? st.cart[0].id : st.cid, lessonFree: false });
+      this.setState({ owned: own, until, expired, ip, cart: [], view: 'paid', purchases: purch, lastPaid: names.join(', '), cid: st.cart[0] && st.cart[0].kind !== 'bundle' ? st.cart[0].id : st.cid, lessonFree: false });
     };
 
     // Lesson
@@ -440,7 +449,7 @@ class Core extends React.Component {
       res, exFb: s.exFb, onExFb: (e) => this.setState({ exFb: e.target.value }), startRecheck: this.set({ view: 'tools', tool: 'mistakes' }),
       sessions, prog, b0,
       cartRows, cartEmpty: cart.length === 0, cartTotalText: fmt(cartTotal),
-      sumRows: [{ l: 'Courses and bundles', v: fmt(sub) }, { l: 'In-person add-ons × ' + ipN, v: fmt(ipN * 50000) }, { l: 'Study Guide', v: s.delivery === 'pickup' ? 'Pick up · free' : 'Delivery · fee on arrival' }],
+      onlyExtend, sumRows: onlyExtend ? [{ l: 'Extra year of access', v: fmt(sub) }] : [{ l: 'Courses and bundles', v: fmt(sub) }, { l: 'In-person add-ons × ' + ipN, v: fmt(ipN * 50000) }, { l: 'Study Guide', v: s.delivery === 'pickup' ? 'Pick up · free' : 'Delivery · fee on arrival' }],
       deliveryTabs: sm([['Pick up at the academy', 'pickup'], ['Home delivery', 'delivery']], 'delivery'),
       deliveryNote: s.delivery === 'pickup' ? 'Collect your printed Study Guide from [Academy address] — bring your order number.' : 'Delivered to your address within [delivery time]. The delivery fee is paid on arrival.',
       pay, paidText: 'You now own: ' + s.lastPaid + '. You can find it in My learning.',
@@ -483,7 +492,7 @@ class Core extends React.Component {
 
 export default class App extends Core {
   render() {
-    const { isBundles, courses_live, accent, tint, navs, mtabs, roles, years, cy, yearTabs, featured, homeBundles, bundles, teachers, achievements, isHome, isYear, isSections, isCourses, isCourse, isBundle, isLesson, isCheckout, isPaid, isMy, isTools, isTeacher, isFollow, isAdmin, goHome, goCourses, goMy, goTools, openFree, openLesson, openHw, openExam, buyP1, q, onQ, yearCourses, noYearCourses, allShown, noneShown, filterTabs, secModes, secIsYear, secIsQual, secIsTrack, trackTabs, secYearTabs, track, trackRows, quals, c0, ctabs, tabLessons, tabMalzama, tabHomework, tabExams, tabInperson, tabProgress, hwEmpty, hwHas, hwShown, hwSel, hwNoSel, h0, hwFilters, helpSrcs, helpText, onHelp, sendHelp, helpStatus, examNA, examReady, examRunning, examSubmitted, examMarked, startExam, exClock, exSaved, q1opts, q2opts, a3, onA3, onA4, a4Label, askSubmit, cancelSubmit, exConfirm, confirmText, submitExam, res, exFb, onExFb, startRecheck, sessions, prog, b0, cartRows, cartEmpty, cartTotalText, sumRows, deliveryTabs, deliveryNote, pay, paidText, lessonEyebrow, lessonIsFree, ttCues, c0teacher, vidState, caption, board, playing, notPlaying, playLabel, togglePlay, vidPct, tLabel,  qShown, lq, lqFeedback, lqNoPick, lqVerdict, checkLq, resume, myEmpty, myHas, live, nextHw, examMeta, fixText, tasks, hasTasks, myCourses, myBundles, myBookings, hasBookings, toolTabs, tMistakes, tPlanner, tResit, tWhere, tArabic, tParent, mistakes, freshOpts, freshFb, sittings, plan, diag, diagLabel, runDiag, diagRows, wlLines, wlDone, wlFb, glossary, arabic, arabicStr, arabicSw, toggleArabic, parent, parentStr, parentSw, toggleParent, parentHw, parentFocus, tTabs, ttSubs, ttCreate, ttCourses, subs, revExam, revHw, revRows, rh, revNone, revHint, publishExam, nh, tCourses, liveReq, liveBtn, scheduleLive, fuQueue, weak, requestLive, liveReqLabel, aTabs, atCat, atPrices, atPurch, atBook, adminYears, adminBundles, purchases, adminBookings, noAdminBookings } = this.renderVals();
+    const { onlyExtend, isBundles, courses_live, accent, tint, navs, mtabs, roles, years, cy, yearTabs, featured, homeBundles, bundles, teachers, achievements, isHome, isYear, isSections, isCourses, isCourse, isBundle, isLesson, isCheckout, isPaid, isMy, isTools, isTeacher, isFollow, isAdmin, goHome, goCourses, goMy, goTools, openFree, openLesson, openHw, openExam, buyP1, q, onQ, yearCourses, noYearCourses, allShown, noneShown, filterTabs, secModes, secIsYear, secIsQual, secIsTrack, trackTabs, secYearTabs, track, trackRows, quals, c0, ctabs, tabLessons, tabMalzama, tabHomework, tabExams, tabInperson, tabProgress, hwEmpty, hwHas, hwShown, hwSel, hwNoSel, h0, hwFilters, helpSrcs, helpText, onHelp, sendHelp, helpStatus, examNA, examReady, examRunning, examSubmitted, examMarked, startExam, exClock, exSaved, q1opts, q2opts, a3, onA3, onA4, a4Label, askSubmit, cancelSubmit, exConfirm, confirmText, submitExam, res, exFb, onExFb, startRecheck, sessions, prog, b0, cartRows, cartEmpty, cartTotalText, sumRows, deliveryTabs, deliveryNote, pay, paidText, lessonEyebrow, lessonIsFree, ttCues, c0teacher, vidState, caption, board, playing, notPlaying, playLabel, togglePlay, vidPct, tLabel,  qShown, lq, lqFeedback, lqNoPick, lqVerdict, checkLq, resume, myEmpty, myHas, live, nextHw, examMeta, fixText, tasks, hasTasks, myCourses, myBundles, myBookings, hasBookings, toolTabs, tMistakes, tPlanner, tResit, tWhere, tArabic, tParent, mistakes, freshOpts, freshFb, sittings, plan, diag, diagLabel, runDiag, diagRows, wlLines, wlDone, wlFb, glossary, arabic, arabicStr, arabicSw, toggleArabic, parent, parentStr, parentSw, toggleParent, parentHw, parentFocus, tTabs, ttSubs, ttCreate, ttCourses, subs, revExam, revHw, revRows, rh, revNone, revHint, publishExam, nh, tCourses, liveReq, liveBtn, scheduleLive, fuQueue, weak, requestLive, liveReqLabel, aTabs, atCat, atPrices, atPurch, atBook, adminYears, adminBundles, purchases, adminBookings, noAdminBookings } = this.renderVals();
     return (
 <div className="main" style={S(`--accent: ${accent}; --tint: ${tint}; width: 100%; min-height: 100vh; background: #ffffff; color: #16223A; font-family: 'Hanken Grotesk', Arial, sans-serif; font-size: 17px; line-height: 1.6; overflow-x: clip; -webkit-font-smoothing: antialiased`)}>
 
@@ -734,6 +743,15 @@ export default class App extends Core {
           {(c0.isOwned) ? <>
             <span className="chip d" style={S(`align-self: flex-start`)}>Owned</span>
             <p className="muted" style={S(`font-size: 14px`)}>Your lessons, homework and exams are below.</p>
+            <p style={S(`font-size: 14px; font-weight: 500`)}>{c0.untilText}</p>
+            <button type="button" className="btn btn-w" onClick={c0.extend}>{c0.extendLabel}</button>
+            <p className="muted" style={S(`font-size: 12.5px`)}>Extending adds a year to your current end date, so you don't lose any days.</p>
+          </> : null}
+          {(c0.isExpired) ? <>
+            <span className="chip o" style={S(`align-self: flex-start`)}>Expired</span>
+            <p className="muted" style={S(`font-size: 14px`)}>{c0.endedText}</p>
+            <button type="button" className="btn btn-p" onClick={c0.extend}>{c0.extendLabel}</button>
+            <p className="muted" style={S(`font-size: 12.5px`)}>Your progress is kept and comes back when you renew.</p>
           </> : null}
           <div className="list" style={S(`font-size: 14px; border-top: 1px solid #E3EAF3`)}>
             <div className="row between" style={S(`padding: 10px 0`)}><span className="muted">Qualification</span><span>{c0.qualLabel}{c0.tierLabel}</span></div>
@@ -1004,11 +1022,11 @@ export default class App extends Core {
               </div>
             </div>
           </React.Fragment>)}
-          <div className="card pad stack" style={S(`gap: 12px`)}>
+          {(!onlyExtend) ? <div className="card pad stack" style={S(`gap: 12px`)}>
             <h3 className="h3">Printed Study Guide</h3>
             <div className="seg" role="tablist" aria-label="Study Guide delivery">{(deliveryTabs || []).map((d, _i) => <React.Fragment key={_i}><button type="button" role="tab" className={d.cls} onClick={d.go}>{d.label}</button></React.Fragment>)}</div>
             <p className="muted" style={S(`font-size: 14px`)}>{deliveryNote}</p>
-          </div>
+          </div> : null}
         </div>
         <div className="card" style={S(`padding: 24px; display: flex; flex-direction: column; gap: 10px; font-size: 14px`)}>
           <h3 className="h3">Summary</h3>

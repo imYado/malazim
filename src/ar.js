@@ -312,7 +312,10 @@ const D = {
   'Chemical bonds': 'الأواصر الكيميائية', 'Acids and bases': 'الحوامض والقواعد', 'Salts': 'الأملاح', 'Carbon chemistry': 'كيمياء الكاربون',
   'Past paper walkthroughs': 'حل أسئلة السنوات السابقة', 'Problem solving': 'حل المسائل', 'Timed mock 1': 'امتحان تجريبي موقّت 1', 'Timed mock 2': 'امتحان تجريبي موقّت 2',
   'Continue': 'تابع', 'Speed': 'السرعة', 'Normal': 'عادي', 'Speed and quality': 'السرعة والجودة', 'Mark as watched': 'علّم كمُشاهَد', 'Watched · tap to undo': 'تمت المشاهدة · اضغط للتراجع',
-  'Demo playback runs at 4× speed.': 'التشغيل التجريبي بسرعة 4×.', 'Hold the right side of the video for 2×. Saved moments show as orange marks on the bar.': 'اضغط مطولًا على الجهة اليمنى من الفيديو للتشغيل بسرعة 2×. تظهر اللحظات المحفوظة كعلامات برتقالية على الشريط.'
+  'Demo playback runs at 4× speed.': 'التشغيل التجريبي بسرعة 4×.', 'Hold the right side of the video for 2×. Saved moments show as orange marks on the bar.': 'اضغط مطولًا على الجهة اليمنى من الفيديو للتشغيل بسرعة 2×. تظهر اللحظات المحفوظة كعلامات برتقالية على الشريط.',
+  // ---------- one-year access ----------
+  '1 year from purchase': 'سنة من تاريخ الشراء', 'Expired': 'منتهية', 'Extending adds a year to your current end date, so you don\'t lose any days.': 'التمديد يضيف سنة إلى تاريخ انتهائك الحالي، فلا تخسر أي يوم.',
+  'Extra year of access': 'سنة وصول إضافية', 'Your progress is kept and comes back when you renew.': 'تقدّمك محفوظ ويعود عند التجديد.', 'Renew for a year at 20% of the price. Your progress is kept.': 'جدّد لسنة بـ 20% من السعر. تقدّمك محفوظ.'
 };
 
 const MON = { Jan: 'كانون الثاني', Feb: 'شباط', Mar: 'آذار', Apr: 'نيسان', May: 'أيار', Jun: 'حزيران', Jul: 'تموز', Aug: 'آب', Sep: 'أيلول', Oct: 'تشرين الأول', Nov: 'تشرين الثاني', Dec: 'كانون الأول' };
@@ -329,6 +332,18 @@ const seg = (x) => { let m;
 
 export const AR = D;
 export const AR_RULES = [
+  [/^Access until (.+)$/, (m, d) => 'الوصول حتى ' + date(d)],
+  [/^Until (\d+ \w+ \d{4})$/, (m, d) => 'حتى ' + date(d)],
+  [/^Ended (.+)$/, (m, d) => 'انتهت ' + date(d)],
+  [/^Your access ended on (.+)\.$/, (m, d) => 'انتهى وصولك في ' + date(d) + '.'],
+  [/^Extend 1 more year · (.+)$/, (m, p) => 'مدّد سنة أخرى · ' + p.replace(/^IQD ([\d,]+)$/, '$1 د.ع')],
+  [/^Renew for 1 year · (.+)$/, (m, p) => 'جدّد لسنة · ' + p.replace(/^IQD ([\d,]+)$/, '$1 د.ع')],
+  [/^Renew · (.+)$/, (m, p) => 'جدّد · ' + p.replace(/^IQD ([\d,]+)$/, '$1 د.ع')],
+  [/^Extend access · (.+)$/, (m, t) => 'تمديد الوصول · ' + tr(t)],
+  [/^Renew access · (.+)$/, (m, t) => 'تجديد الوصول · ' + tr(t)],
+  [/^One more year, until (.+)$/, (m, d) => 'سنة إضافية، حتى ' + date(d)],
+  [/^One more year · (.+)$/, (m, t) => 'سنة إضافية · ' + tr(t)],
+  [/^One-time payment · 1 year of access$/, 'دفعة واحدة · وصول لمدة سنة'],
   [/^Grade (\d+)$/, 'الصف $1'],
   [/^(\d+) collections?$/, (m, n) => n + (n === '1' ? ' مجموعة' : ' مجموعات')],
   [/^(\d+) of (\d+) watched$/, 'شاهدت $1 من $2'],
