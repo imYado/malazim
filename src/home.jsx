@@ -229,24 +229,37 @@ export function CourseThumb({ c }) {
   );
 }
 
-/* ---------------- Animated teacher in the hero ----------------
-   Plays the walk-in once (teacher-wave.webp), then swaps to the still end frame.
-   After he settles, clicking him makes him hop. */
-const WAVE_MS = 7700;
+/* ---------------- Animated teacher in the hero ---------------- */
+// The mascot: waves with a happy face when the page opens. After that each click plays the next clip:
+// angry eyebrows, then a wave, then angry again, and so on. Each clip starts and ends on the same still pose,
+// so swapping between the clip and the still frame is seamless.
+const CLIPS = { hi: ['teacher-hi.webp', 3780], angry: ['teacher-angry.webp', 1932], wave: ['teacher-wave.webp', 2772] };
 export function HeroTeacher() {
   const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const [settled, setSettled] = useState(reduce);
-  const box = React.useRef(null); const timer = React.useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const onLoad = () => { if (!settled && !timer.current) timer.current = setTimeout(() => setSettled(true), WAVE_MS); };
-  // restart the CSS hop without re-mounting anything (so nothing flickers)
-  const hop = () => { const el = box.current; if (!el) return; el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); };
+  const [clip, setClip] = useState(reduce ? null : { url: CLIPS.hi[0], ms: CLIPS.hi[1], first: true });
+  const [shown, setShown] = useState(false); // the clip is on screen (the still is hidden)
+  const blobs = React.useRef({}); const timer = React.useRef(null); const n = React.useRef(0);
+  useEffect(() => {
+    // keep each clip in memory; a fresh blob: URL per play makes the browser start the animation from frame one
+    Object.keys(CLIPS).forEach((k) => { fetch(CLIPS[k][0]).then((r) => r.blob()).then((b) => { blobs.current[k] = b; }).catch(() => {}); });
+    return () => clearTimeout(timer.current);
+  }, []);
+  const started = () => {
+    setShown(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { setShown(false); setClip((c) => { if (c && c.url.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(c.url), 500); return null; }); }, clip.ms);
+  };
+  const play = () => {
+    if (clip) return; // let the current clip finish
+    const k = n.current % 2 === 0 ? 'angry' : 'wave'; n.current++;
+    const b = blobs.current[k];
+    setClip({ url: b ? URL.createObjectURL(b) : CLIPS[k][0] + '?' + Date.now(), ms: CLIPS[k][1] });
+  };
   return (
-    <span ref={box} className="hv-teacher" onAnimationEnd={(e) => e.currentTarget.classList.remove('hop')}>
-      {/* both frames stay mounted; the still end frame is preloaded (invisible) and shown in the same paint the animation is hidden, so there is no gap */}
-      <img src="teacher-wave-end.webp" alt="" draggable="false" style={settled ? null : { opacity: 0 }} />
-      {reduce ? null : <img src="teacher-wave.webp" alt="" draggable="false" onLoad={onLoad} style={settled ? { opacity: 0 } : null} />}
-      {settled ? <button type="button" className="hv-teacher-hit" aria-label="Say hi to the teacher" onClick={hop} /> : null}
+    <span className="hv-teacher">
+      <img src="teacher-wave-end.webp" alt="" draggable="false" style={shown || (clip && clip.first) ? { opacity: 0 } : null} />
+      {clip ? <img key={clip.url} src={clip.url} alt="" draggable="false" onLoad={started} className={clip.first ? 'hv-in' : ''} style={shown ? null : { opacity: 0 }} /> : null}
+      <button type="button" className="hv-teacher-hit" aria-label="Say hi to the teacher" onClick={play} />
     </span>
   );
 }
