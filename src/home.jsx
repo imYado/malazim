@@ -236,14 +236,17 @@ const WAVE_MS = 7700;
 export function HeroTeacher() {
   const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [settled, setSettled] = useState(reduce);
-  const [hop, setHop] = useState(0);
-  const timer = React.useRef(null);
+  const box = React.useRef(null); const timer = React.useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
   const onLoad = () => { if (!settled && !timer.current) timer.current = setTimeout(() => setSettled(true), WAVE_MS); };
+  // restart the CSS hop without re-mounting anything (so nothing flickers)
+  const hop = () => { const el = box.current; if (!el) return; el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); };
   return (
-    <span className={'hv-teacher' + (hop ? ' hop' : '')} key={hop} onAnimationEnd={() => setHop(0)}>
-      <img src={settled ? 'teacher-wave-end.webp' : 'teacher-wave.webp'} alt="" onLoad={onLoad} draggable="false" />
-      {settled ? <button type="button" className="hv-teacher-hit" aria-label="Say hi to the teacher" onClick={() => setHop((h) => h + 1)} /> : null}
+    <span ref={box} className="hv-teacher" onAnimationEnd={(e) => e.currentTarget.classList.remove('hop')}>
+      {/* both frames stay mounted; the still end frame is preloaded (invisible) and shown in the same paint the animation is hidden, so there is no gap */}
+      <img src="teacher-wave-end.webp" alt="" draggable="false" style={settled ? null : { opacity: 0 }} />
+      {reduce ? null : <img src="teacher-wave.webp" alt="" draggable="false" onLoad={onLoad} style={settled ? { opacity: 0 } : null} />}
+      {settled ? <button type="button" className="hv-teacher-hit" aria-label="Say hi to the teacher" onClick={hop} /> : null}
     </span>
   );
 }
