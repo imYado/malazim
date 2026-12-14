@@ -375,7 +375,8 @@ const D = {
   'Uploaded videos play in this browser only until video hosting is connected.': 'الفيديوهات المرفوعة تعمل في هذا المتصفح فقط حتى يتم ربط استضافة الفيديو.',
   '+ New homework': '+ واجب جديد',
   '+ New exam': '+ امتحان جديد',
-  'Nothing set for this course yet.': 'لا شيء لهذه الدورة بعد.'
+  'Nothing set for this course yet.': 'لا شيء لهذه الدورة بعد.',
+  'Dark mode': 'الوضع الداكن'
 };
 
 const MON = { Jan: 'كانون الثاني', Feb: 'شباط', Mar: 'آذار', Apr: 'نيسان', May: 'أيار', Jun: 'حزيران', Jul: 'تموز', Aug: 'آب', Sep: 'أيلول', Oct: 'تشرين الأول', Nov: 'تشرين الثاني', Dec: 'كانون الأول' };

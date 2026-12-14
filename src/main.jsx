@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import App from './App.core.jsx';
 import './styles.css';
 import { initLang } from './i18n.js';
+import { applyTheme } from './theme.js';
+applyTheme();
 import { current, subscribe, saveProfile } from './accounts.js';
 import { checkAccess, ALL_EXAMS } from './catalog.jsx';
 

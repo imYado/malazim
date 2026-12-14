@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { saveAccount, saveAvatar, deactivate, logOut, ROLES } from './accounts.js';
 import { UserAvatar, fullName, shrinkImage } from './people.jsx';
 import { AuthModal, useAccount } from './auth.jsx';
+import { isDark, setDark } from './theme.js';
 
 /* ---------------- Account page ----------------
    Picture, name, username and phone; password; grade and exams (students); log out; delete account.
@@ -15,6 +16,7 @@ export function AccountPage({ app }) {
   const [f, setF] = useState(null);
   const [msg, setMsg] = useState(null); // [text, ok]
   const [busy, setBusy] = useState(false);
+  const [dark, setDarkS] = useState(isDark);
   const [modal, setModal] = useState(null);
   const [del, setDel] = useState(false);
   const [pw, setPw] = useState('');
@@ -82,6 +84,7 @@ export function AccountPage({ app }) {
         </form>
 
         <div className="card list">
+          <button type="button" role="switch" aria-checked={dark} className="li acctrow" onClick={() => { setDark(!dark); setDarkS(!dark); }}><span>Dark mode</span><span className={dark ? 'sw on' : 'sw'}><span></span></span></button>
           <button type="button" className="li acctrow" onClick={() => setModal('change')}><span>Change password</span><span aria-hidden="true" className="flipx">›</span></button>
           {acc.role === 'student' ? <button type="button" className="li acctrow" onClick={() => window.dispatchEvent(new Event('malazim-profile'))}><span>My grade and exams</span><span aria-hidden="true" className="flipx">›</span></button> : null}
           <button type="button" className="li acctrow" onClick={() => { logOut(); app.setState({ view: 'home' }); }}><span>Log out</span><span aria-hidden="true" className="flipx">›</span></button>
