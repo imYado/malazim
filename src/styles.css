@@ -524,3 +524,7 @@ html.no-scroll .sec,html.no-scroll .main{transform:none!important;animation:none
 .pvid.ctl-on .pwm{bottom:72px}
 .is-fs .pwm{right:22px;bottom:22px}.is-fs .pvid.ctl-on .pwm{bottom:84px}
 .is-fs .pwm img{width:34px;height:34px}.is-fs .pwm{font-size:19px}
+
+/* 3D teacher in the hero video */
+.hv-teacher{position:absolute;z-index:1;inset-inline-start:30%;bottom:9%;height:66%;width:auto;max-width:none;filter:drop-shadow(0 14px 18px rgba(8,14,28,.45));pointer-events:none}
+html[dir=rtl] .hv-teacher{transform:scaleX(-1)}
