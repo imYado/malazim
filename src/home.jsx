@@ -214,8 +214,9 @@ export function FeaturesFaq({ app, page }) {
 
 /* ---------------- Course thumbnails ---------------- */
 // Own image: public/courses/<course id>.jpg (e.g. p1.jpg, ma10.jpg). Missing images show a subject-coloured cover.
-export const SUBJECT_ICON = { Maths: 'icons/maths.svg', Biology: 'icons/biology.svg', Chemistry: 'icons/chemistry.svg', Physics: 'icons/physics.svg', Business: 'icons/business.svg', Economics: 'icons/economics.svg' };
-export const subjIcon = (sub) => SUBJECT_ICON[sub] || 'icons/video-lesson.svg';
+// course and subject pictures stay still (icons/static); the other mascot icons are animated
+export const SUBJECT_ICON = { Maths: 'icons/static/maths.svg', Biology: 'icons/static/biology.svg', Chemistry: 'icons/static/chemistry.svg', Physics: 'icons/static/physics.svg', Business: 'icons/static/business.svg', Economics: 'icons/static/economics.svg' };
+export const subjIcon = (sub) => SUBJECT_ICON[sub] || 'icons/static/maths.svg';
 const SUBJECT_BG = { Maths: '#1B3F6E,#23508A', Biology: '#1F5D57,#2A6E67', Chemistry: '#2C3F78,#3A4E8C', Physics: '#16223A,#2F4A72', Business: '#A9470C,#C8550F', Economics: '#7A3B1D,#8E4A28' };
 export function CourseThumb({ c }) {
   const [broken, setBroken] = useState(false);
@@ -225,7 +226,7 @@ export function CourseThumb({ c }) {
         <>
           <span className="cthumb-sub">{c.subject}</span>
           <span className="cthumb-code">{c.short.split(' ')[0]}</span>
-          <img className="cthumb-ic" src={c.soon ? 'icons/coming-soon.svg' : subjIcon(c.subject)} alt="" />
+          <img className="cthumb-ic" src={c.soon ? 'icons/static/coming-soon.svg' : subjIcon(c.subject)} alt="" />
         </>
       ) : <img src={'courses/' + c.id + '.jpg'} alt="" onError={() => setBroken(true)} />}
     </div>

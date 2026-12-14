@@ -552,7 +552,7 @@ export default class App extends Core {
       <h2 className="h2">What you get.</h2>
       <ul className="offer-grid">
         <li><img className="offer-img" src="icons/video-lesson.svg" alt="" /><h3 className="h3">Video lessons</h3><p className="muted">They pause so you solve in your book.</p></li>
-        <li><img className="offer-img" src="icons/printed-study-guide.svg" alt="" /><h3 className="h3">Printed Study Guide</h3><p className="muted">Pick it up or get it delivered.</p></li>
+        <li><img className="offer-img" src="icons/static/printed-study-guide.svg" alt="" /><h3 className="h3">Printed Study Guide</h3><p className="muted">Pick it up or get it delivered.</p></li>
         <li><img className="offer-img" src="icons/teacher-feedback.svg" alt="" /><h3 className="h3">Marked by your teacher</h3><p className="muted">Homework and exams, with feedback.</p></li>
         <li><img className="offer-img" src="icons/timed-exam.svg" alt="" /><h3 className="h3">Timed exams</h3><p className="muted">Online, and in person if you like.</p></li>
       </ul>
