@@ -23,8 +23,8 @@ export const teacherBySlug = (sl) => TEACHERS.find((t) => slug(t.name) === sl);
 export const teacherSlug = slug;
 
 export function madeFor(courses, profile) {
-  if (!profile || !(profile.exams || []).length) return [];
-  const byExam = courses.filter((c) => !c.soon && profile.exams.includes(c.qual));
+  if (!profile || (!(profile.exams || []).length && !profile.grade)) return [];
+  const byExam = courses.filter((c) => !c.soon && (!(profile.exams || []).length || profile.exams.includes(c.qual)));
   if (!profile.grade) return byExam;
   const byGrade = byExam.filter((c) => gradeOf(c) === profile.grade);
   return byGrade.length ? byGrade : byExam;
@@ -139,7 +139,7 @@ export function ProfileModal({ value, onSave, onClose, first }) {
         <button type="button" aria-label="Close" onClick={onClose} className="xbtn">×</button>
         <div className="stack" style={{ gap: 6 }}>
           <h3 className="h2" id="prof-title">{first ? 'Welcome! What do you study?' : 'Your grade and exams'}</h3>
-          <p className="muted" style={{ fontSize: 14 }}>We'll show the courses made for you first. You can still see everything else.</p>
+          <p className="muted" style={{ fontSize: 14 }}>Optional. We'll set the course filters for you, and you can still see everything else.</p>
         </div>
         <div className="stack" style={{ gap: 8 }}>
           <span className="lbl">Your grade</span>
@@ -151,8 +151,8 @@ export function ProfileModal({ value, onSave, onClose, first }) {
           <ExamPicker exams={exams} onChange={setExams} />
         </div>
         <div className="row" style={{ gap: 8 }}>
-          <button type="button" className="btn btn-p" disabled={!grade || !exams.length} onClick={() => onSave({ grade, exams })}>Show my courses</button>
-          {first ? <button type="button" className="btn btn-g" onClick={onClose}>Later</button> : null}
+          <button type="button" className="btn btn-p" disabled={!grade && !exams.length} onClick={() => onSave({ grade: grade || null, exams })}>Done</button>
+          <button type="button" className="btn btn-g" onClick={onClose}>Skip</button>
         </div>
       </div>
     </div>,
@@ -214,19 +214,12 @@ export function CoursesPage({ app }) {
     <section className="sec" style={{ paddingTop: 40 }}>
       <div className="stack" style={{ gap: 8 }}><h1 className="h1">Courses</h1><p className="lead muted">Pick a teacher, or filter by exam and subject.</p></div>
 
-      {prof ? (
-        mine.length ? (
-          <div className="stack" style={{ gap: 12 }}>
-            <div className="row between"><h2 className="h2">Made for you</h2><button type="button" className="btn btn-sm btn-g" onClick={() => set({ askProfile: true })}>{`Grade ${prof.grade} · ${prof.exams.map((e) => EXAMS[e]).join(', ')}`} <span style={{ color: 'var(--accent)' }}>· Change</span></button></div>
-            <div className="hscroll">{mine.map((c) => <CollectionCard key={c.id} app={app} c={c} />)}</div>
-          </div>
-        ) : null
-      ) : (
-        <div className="card pad row between" style={{ gap: 12, background: '#F1F6FC', borderColor: '#F1F6FC' }}>
-          <div className="stack" style={{ gap: 2 }}><b style={{ fontWeight: 600 }}>See the courses made for you</b><span className="muted" style={{ fontSize: 14 }}>Tell us your grade and the exams you take.</span></div>
-          <button type="button" className="btn btn-p btn-sm" onClick={() => set({ askProfile: true })}>Choose grade and exams</button>
+      {mine.length ? (
+        <div className="stack" style={{ gap: 12 }}>
+          <h2 className="h2">Made for you</h2>
+          <div className="hscroll">{mine.map((c) => <CollectionCard key={c.id} app={app} c={c} />)}</div>
         </div>
-      )}
+      ) : null}
 
       <div className="stack" style={{ gap: 12 }}>
         <h2 className="h2">Teachers</h2>

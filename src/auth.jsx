@@ -92,6 +92,8 @@ export function AuthModal({ mode: startMode, onClose }) {
     setBusy(false);
     if (err) { setMsg([err, false]); return; }
     if (mode === 'change') { setMsg(['Password changed.', true]); setTimeout(onClose, 1000); } else onClose();
+    // new students get the optional grade and exams step once, right after sign-up
+    if (mode === 'signup') setTimeout(() => window.dispatchEvent(new Event('malazim-profile')), 0);
   }
 
   const titles = { login: 'Log in', signup: 'Create your account', forgot: 'Forgot your password?', change: 'Change password' };

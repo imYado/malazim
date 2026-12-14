@@ -72,9 +72,8 @@ class Site extends App {
       const o = { account: acc, role, view: keep ? this.state.view : HOME_OF[role] };
       // students: use the grade and exams saved on the account, or ask for them once
       if (acc && acc.role === 'student') {
-        if (acc.profile) { o.profile = Object.assign({}, acc.profile, { exams: (acc.profile.exams || []).filter((e) => ALL_EXAMS.includes(e)) }); acc.profile = o.profile; if (!this.state.cf) o.cf = { exams: acc.profile.exams, grade: acc.profile.grade, subject: null }; }
-        else if (!this.state.profile) o.askProfile = true;
-        else saveProfile(this.state.profile);
+        if (acc.profile) { o.profile = Object.assign({}, acc.profile, { exams: (acc.profile.exams || []).filter((e) => ALL_EXAMS.includes(e)) }); acc.profile = o.profile; if (!this.state.cf) o.cf = { exams: acc.profile.exams, grade: acc.profile.grade || 'all', subject: null }; }
+        else if (this.state.profile) saveProfile(this.state.profile);
       }
       this.setState(o);
     });

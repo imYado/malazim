@@ -62,7 +62,7 @@ class Core extends React.Component {
     if (Object.keys(up).length) this.setState(up);
   }
   saveProfile(p) {
-    this.setState({ profile: p, askProfile: false, cf: { exams: p.exams, grade: p.grade, subject: null } });
+    this.setState({ profile: p, askProfile: false, cf: { exams: p.exams, grade: p.grade || 'all', subject: null } });
     saveProfile(p);
   }
   mmss(x) { const m = Math.floor(x / 60), s = x % 60; return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }

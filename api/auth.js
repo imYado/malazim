@@ -49,9 +49,10 @@ export default handler(async (req, res, b) => {
     const me = await sessionUser(req);
     if (!me) return send(res, 401, { error: 'Log in first.' });
     const p = b.profile || {};
-    const grade = Number(p.grade);
+    const grade = p.grade == null ? null : Number(p.grade);
     const exams = Array.isArray(p.exams) ? Array.from(new Set(p.exams.filter((e) => EXAM_IDS.includes(e)))) : [];
-    if (!(grade >= 1 && grade <= 12) || !exams.length) return send(res, 400, { error: 'Choose your grade and at least one exam.' });
+    if (grade !== null && !(grade >= 1 && grade <= 12)) return send(res, 400, { error: 'Choose a grade from the list.' });
+    if (grade === null && !exams.length) return send(res, 400, { error: 'Choose your grade or at least one exam.' });
     const profile = { grade, exams };
     await sql`update users set profile = ${JSON.stringify(profile)}::jsonb where id = ${me.id}`;
     return send(res, 200, { profile });
