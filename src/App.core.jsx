@@ -7,7 +7,7 @@ import { setLang, getLang } from './i18n.js';
 import { AuthButton, AccountsAdmin } from './auth.jsx';
 import { saveProfile } from './accounts.js';
 import { BrandMark } from './brand.jsx';
-import { HowItWorks, WHATSAPP, Icon, TeacherPhoto, TeachersSection, FeaturesFaq, Modals, TEACHERS, CourseThumb } from './home.jsx';
+import { HowItWorks, WHATSAPP, Icon, TeacherPhoto, TeachersSection, FeaturesFaq, Modals, TEACHERS, CourseThumb, HeroTeacher } from './home.jsx';
 
 class Core extends React.Component {
   constructor(p) {
@@ -533,7 +533,7 @@ export default class App extends Core {
                 <path className="stick-check" d="M132 58l10 10 20-22" strokeWidth="4" />
               </g>
             </svg></div>
-            <picture><source srcSet="teacher-wave-end.webp" media="(prefers-reduced-motion: reduce)" /><img className="hv-teacher" src="teacher-wave.webp" alt="" /></picture>
+            <HeroTeacher />
             <div className="hv-top"><span className="hv-chip">P1 · Lesson 5</span><span className="hv-chip hv-paused"><Icon name="play" size={11} fill="currentColor" />Paused at 04:12</span></div>
             <div className="hv-cap">“Go to page 24 in your Study Guide and solve Question 6.”</div>
             <div className="hv-bar"><i style={S(`width: 44%`)}></i><b style={S(`left: 44%`)}></b></div>

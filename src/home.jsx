@@ -228,3 +228,22 @@ export function CourseThumb({ c }) {
     </div>
   );
 }
+
+/* ---------------- Animated teacher in the hero ----------------
+   Plays the walk-in once (teacher-wave.webp), then swaps to the still end frame.
+   After he settles, clicking him makes him hop. */
+const WAVE_MS = 7700;
+export function HeroTeacher() {
+  const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [settled, setSettled] = useState(reduce);
+  const [hop, setHop] = useState(0);
+  const timer = React.useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const onLoad = () => { if (!settled && !timer.current) timer.current = setTimeout(() => setSettled(true), WAVE_MS); };
+  return (
+    <span className={'hv-teacher' + (hop ? ' hop' : '')} key={hop} onAnimationEnd={() => setHop(0)}>
+      <img src={settled ? 'teacher-wave-end.webp' : 'teacher-wave.webp'} alt="" onLoad={onLoad} draggable="false" />
+      {settled ? <button type="button" className="hv-teacher-hit" aria-label="Say hi to the teacher" onClick={() => setHop((h) => h + 1)} /> : null}
+    </span>
+  );
+}

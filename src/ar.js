@@ -315,7 +315,7 @@ const D = {
   'Demo playback runs at 4× speed.': 'التشغيل التجريبي بسرعة 4×.', 'Hold the right side of the video for 2×. Saved moments show as orange marks on the bar.': 'اضغط مطولًا على الجهة اليمنى من الفيديو للتشغيل بسرعة 2×. تظهر اللحظات المحفوظة كعلامات برتقالية على الشريط.',
   // ---------- one-year access ----------
   '1 year from purchase': 'سنة من تاريخ الشراء', 'Expired': 'منتهية', 'Extending adds a year to your current end date, so you don\'t lose any days.': 'التمديد يضيف سنة إلى تاريخ انتهائك الحالي، فلا تخسر أي يوم.',
-  'Grades 9–10 · Years 10–11': 'الصفان 9–10 · السنتان 10–11', 'Extra year of access': 'سنة وصول إضافية', 'Your progress is kept and comes back when you renew.': 'تقدّمك محفوظ ويعود عند التجديد.', 'Renew for a year at 20% of the price. Your progress is kept.': 'جدّد لسنة بـ 20% من السعر. تقدّمك محفوظ.'
+  'Grades 9–10 · Years 10–11': 'الصفان 9–10 · السنتان 10–11', 'Say hi to the teacher': 'سلّم على المدرّس', 'Extra year of access': 'سنة وصول إضافية', 'Your progress is kept and comes back when you renew.': 'تقدّمك محفوظ ويعود عند التجديد.', 'Renew for a year at 20% of the price. Your progress is kept.': 'جدّد لسنة بـ 20% من السعر. تقدّمك محفوظ.'
 };
 
 const MON = { Jan: 'كانون الثاني', Feb: 'شباط', Mar: 'آذار', Apr: 'نيسان', May: 'أيار', Jun: 'حزيران', Jul: 'تموز', Aug: 'آب', Sep: 'أيلول', Oct: 'تشرين الأول', Nov: 'تشرين الثاني', Dec: 'كانون الأول' };
