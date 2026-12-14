@@ -344,13 +344,18 @@ const D = {
   'Wrong code. Check the text message and try again.': 'الرمز غير صحيح. تحقّق من الرسالة وحاول مجددًا.', 'That code has expired. Ask for a new one.': 'انتهت صلاحية الرمز. اطلب رمزًا جديدًا.',
   'Too many codes. Please wait an hour and try again.': 'طلبت رموزًا كثيرة. انتظر ساعة وحاول مجددًا.', 'Text messages are not set up yet. Please contact the academy to reset your password.': 'الرسائل النصية غير مفعّلة بعد. تواصل مع الأكاديمية لإعادة تعيين كلمة المرور.',
   'That account no longer exists.': 'هذا الحساب لم يعد موجودًا.',
+  // ---------- grade-based course names ----------
+  'Maths A G9': 'رياضيات A ص9', 'Maths A G10': 'رياضيات A ص10', 'Biology G9': 'أحياء ص9', 'Biology G10': 'أحياء ص10', 'Chemistry G9': 'كيمياء ص9', 'Chemistry G10': 'كيمياء ص10', 'Physics G9': 'فيزياء ص9', 'Physics G10': 'فيزياء ص10', 'Business G9': 'أعمال ص9', 'Economics G9': 'اقتصاد ص9',
+  'Grade 9 Subject Bundle · Mathematics A': 'باقة الصف التاسع · الرياضيات A', 'Grade 10 Subject Bundle · Mathematics A': 'باقة الصف العاشر · الرياضيات A', 'Grade 11 IAS Maths with Statistics': 'الصف الحادي عشر IAS · الرياضيات مع الإحصاء', 'Grade 12 Maths with Statistics': 'الصف الثاني عشر · الرياضيات مع الإحصاء',
+  'Includes the Grade 9 course with all its worksheets and chapter tests.': 'تشمل دورة الصف التاسع مع كل أوراق العمل واختبارات الفصول.', 'Includes the Grade 10 course, the revision Study Guide and timed mocks.': 'تشمل دورة الصف العاشر وملزمة المراجعة والامتحانات التجريبية.',
+  'Grade 9 and Grade 10 materials for the same subject and specification (4MA1 Higher).': 'مواد الصفين التاسع والعاشر لنفس المادة والمنهج (4MA1 المستوى الأعلى).', 'Grades 9–10': 'الصفان 9–10', 'Higher-tier specialist for Grades 9–10.': 'متخصصة في المستوى الأعلى للصفين 9–10.',
 };
 
 const MON = { Jan: 'كانون الثاني', Feb: 'شباط', Mar: 'آذار', Apr: 'نيسان', May: 'أيار', Jun: 'حزيران', Jul: 'تموز', Aug: 'آب', Sep: 'أيلول', Oct: 'تشرين الأول', Nov: 'تشرين الثاني', Dec: 'كانون الأول' };
 const DAY = { Mon: 'الإثنين', Tue: 'الثلاثاء', Wed: 'الأربعاء', Thu: 'الخميس', Fri: 'الجمعة', Sat: 'السبت', Sun: 'الأحد' };
 const tr = (x) => D[x] ?? x;
 const date = (x) => x.replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/g, (d) => DAY[d]).replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, (m) => MON[m]);
-const yr = (n) => ({ 10: 'العاشر', 11: 'الحادي عشر', 12: 'الثاني عشر', 13: 'الثالث عشر' }[n] || n);
+const yr = (n) => ({ 9: 'التاسع', 10: 'العاشر', 11: 'الحادي عشر', 12: 'الثاني عشر', 13: 'الثالث عشر' }[n] || n);
 
 const seg = (x) => { let m;
   if ((m = x.match(/^Grade (\d+)$/))) return 'الصف ' + m[1];
@@ -360,6 +365,9 @@ const seg = (x) => { let m;
 
 export const AR = D;
 export const AR_RULES = [
+  [/^(.+) · Grade (\d+)$/, (m, t, n) => tr(t) + ' · الصف ' + yr(n)],
+  [/^Grade (\d+) · (IGCSE|IAS|IAL)$/, (m, n, q) => 'الصف ' + yr(n) + ' · ' + q],
+  [/^Grades (\d+)–(\d+) · (IGCSE|IAS|IAL)$/, 'الصفوف $1–$2 · $3'],
   [/^(\d+) comments?$/, (m, n) => (n === '1' ? 'تعليق واحد' : n === '2' ? 'تعليقان' : n + ' تعليقات')],
   [/^(\d+) min ago$/, (m, n) => 'قبل ' + n + ' د'],
   [/^(\d+) h ago$/, (m, n) => 'قبل ' + n + ' س'],

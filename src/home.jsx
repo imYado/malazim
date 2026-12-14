@@ -21,7 +21,7 @@ export const TEACHERS = [
   { name: 'Omar Khalil', subject: 'Maths', units: 'P1 · P3', bio: 'Pure maths, one clear step at a time.', years: 12 },
   { name: 'Sara Haddad', subject: 'Maths', units: 'P2 · P4', bio: 'Makes proofs and identities feel obvious.', years: 9 },
   { name: 'Lina Farouk', subject: 'Statistics', units: 'S1 · S2', bio: 'Statistics through real exam questions.', years: 8 },
-  { name: 'Rana Aziz', subject: 'Maths', units: 'IGCSE Maths A', bio: 'Higher-tier specialist for Years 10–11.', years: 10 },
+  { name: 'Rana Aziz', subject: 'Maths', units: 'IGCSE Maths A', bio: 'Higher-tier specialist for Grades 9–10.', years: 10 },
   { name: 'Hiba Salman', subject: 'Biology', units: 'IGCSE Biology', bio: 'Diagrams first, definitions second.', years: 7 },
   { name: 'Ali Kareem', subject: 'Chemistry', units: 'IGCSE Chemistry', bio: 'Moles and bonding without the panic.', years: 11 },
   { name: 'Yousif Adel', subject: 'Physics', units: 'IGCSE Physics', bio: 'Every formula tied to a real experiment.', years: 6 }

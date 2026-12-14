@@ -76,16 +76,16 @@ class Core extends React.Component {
     const C = (id, year, qual, subject, title, short, code, teacher, price, topics, x) => Object.assign({ id, year, grade: year ? year - 1 : null, qual, subject, title, short, code, teacher, price, topics, lessons: 24, hours: '14 h', pages: 180, sheets: '8 worksheets', exams: '3 online exams', soon: false, tier: '', has: ['videos', 'print', 'homework', 'exams'] }, x || {});
     const igA = '12 months from purchase';
     const courses = [
-      C('ma10', 10, 'IGCSE', 'Maths', 'Mathematics A · Year 10', 'Maths A Y10', '4MA1', 'Rana Aziz', 120000, ['Number', 'Algebra', 'Sequences', 'Graphs', 'Geometry', 'Ratio and proportion'], { tier: 'Higher' }),
-      C('bi10', 10, 'IGCSE', 'Biology', 'Biology · Year 10', 'Biology Y10', '4BI1', 'Hiba Salman', 120000, ['Cells', 'Biological molecules', 'Enzymes', 'Nutrition', 'Transport']),
-      C('ch10', 10, 'IGCSE', 'Chemistry', 'Chemistry · Year 10', 'Chemistry Y10', '4CH1', 'Ali Kareem', 120000, ['States of matter', 'Atomic structure', 'Bonding', 'Moles', 'Electrolysis']),
-      C('ph10', 10, 'IGCSE', 'Physics', 'Physics · Year 10', 'Physics Y10', '4PH1', 'Yousif Adel', 120000, ['Forces and motion', 'Electricity', 'Waves', 'Energy']),
-      C('bs10', 10, 'IGCSE', 'Business', 'Business · Year 10', 'Business Y10', '4BS1', 'To be announced', 120000, ['Business activity', 'People in business'], { soon: true }),
-      C('ec10', 10, 'IGCSE', 'Economics', 'Economics · Year 10', 'Economics Y10', '4EC1', 'To be announced', 120000, ['The market system', 'Business economics'], { soon: true }),
-      C('ma11', 11, 'IGCSE', 'Maths', 'Mathematics A · Year 11', 'Maths A Y11', '4MA1', 'Rana Aziz', 140000, ['Further algebra', 'Functions', 'Vectors', 'Trigonometry', 'Statistics', 'Full revision'], { tier: 'Higher', exams: '2 timed mocks + chapter tests' }),
-      C('bi11', 11, 'IGCSE', 'Biology', 'Biology · Year 11', 'Biology Y11', '4BI1', 'Hiba Salman', 140000, ['Coordination', 'Reproduction', 'Inheritance', 'Ecology', 'Full revision'], { exams: '2 timed mocks + chapter tests' }),
-      C('ch11', 11, 'IGCSE', 'Chemistry', 'Chemistry · Year 11', 'Chemistry Y11', '4CH1', 'Ali Kareem', 140000, ['Groups', 'Rates', 'Organic chemistry', 'Full revision'], { exams: '2 timed mocks + chapter tests' }),
-      C('ph11', 11, 'IGCSE', 'Physics', 'Physics · Year 11', 'Physics Y11', '4PH1', 'Yousif Adel', 140000, ['Magnetism', 'Radioactivity', 'Astrophysics', 'Full revision'], { exams: '2 timed mocks + chapter tests' }),
+      C('ma10', 10, 'IGCSE', 'Maths', 'Mathematics A · Grade 9', 'Maths A G9', '4MA1', 'Rana Aziz', 120000, ['Number', 'Algebra', 'Sequences', 'Graphs', 'Geometry', 'Ratio and proportion'], { tier: 'Higher' }),
+      C('bi10', 10, 'IGCSE', 'Biology', 'Biology · Grade 9', 'Biology G9', '4BI1', 'Hiba Salman', 120000, ['Cells', 'Biological molecules', 'Enzymes', 'Nutrition', 'Transport']),
+      C('ch10', 10, 'IGCSE', 'Chemistry', 'Chemistry · Grade 9', 'Chemistry G9', '4CH1', 'Ali Kareem', 120000, ['States of matter', 'Atomic structure', 'Bonding', 'Moles', 'Electrolysis']),
+      C('ph10', 10, 'IGCSE', 'Physics', 'Physics · Grade 9', 'Physics G9', '4PH1', 'Yousif Adel', 120000, ['Forces and motion', 'Electricity', 'Waves', 'Energy']),
+      C('bs10', 10, 'IGCSE', 'Business', 'Business · Grade 9', 'Business G9', '4BS1', 'To be announced', 120000, ['Business activity', 'People in business'], { soon: true }),
+      C('ec10', 10, 'IGCSE', 'Economics', 'Economics · Grade 9', 'Economics G9', '4EC1', 'To be announced', 120000, ['The market system', 'Business economics'], { soon: true }),
+      C('ma11', 11, 'IGCSE', 'Maths', 'Mathematics A · Grade 10', 'Maths A G10', '4MA1', 'Rana Aziz', 140000, ['Further algebra', 'Functions', 'Vectors', 'Trigonometry', 'Statistics', 'Full revision'], { tier: 'Higher', exams: '2 timed mocks + chapter tests' }),
+      C('bi11', 11, 'IGCSE', 'Biology', 'Biology · Grade 10', 'Biology G10', '4BI1', 'Hiba Salman', 140000, ['Coordination', 'Reproduction', 'Inheritance', 'Ecology', 'Full revision'], { exams: '2 timed mocks + chapter tests' }),
+      C('ch11', 11, 'IGCSE', 'Chemistry', 'Chemistry · Grade 10', 'Chemistry G10', '4CH1', 'Ali Kareem', 140000, ['Groups', 'Rates', 'Organic chemistry', 'Full revision'], { exams: '2 timed mocks + chapter tests' }),
+      C('ph11', 11, 'IGCSE', 'Physics', 'Physics · Grade 10', 'Physics G10', '4PH1', 'Yousif Adel', 140000, ['Magnetism', 'Radioactivity', 'Astrophysics', 'Full revision'], { exams: '2 timed mocks + chapter tests' }),
       C('p1', 12, 'IAS', 'Maths', 'Pure Mathematics 1', 'P1', 'WMA11/01', 'Omar Khalil', 150000, ['Algebraic expressions', 'Quadratics', 'Equations and inequalities', 'Sketching curves', 'Straight-line graphs', 'Trigonometry', 'Differentiation', 'Integration'], { lessons: 32 }),
       C('p2', 12, 'IAS', 'Maths', 'Pure Mathematics 2', 'P2', 'WMA12/01', 'Sara Haddad', 150000, ['Algebraic methods', 'Circles', 'Exponentials and logarithms', 'Binomial expansion', 'Sequences and series', 'Trigonometric identities', 'Differentiation', 'Integration']),
       C('s1', 12, 'IAS', 'Maths', 'Statistics 1', 'S1', 'WST01/01', 'Lina Farouk', 150000, ['Mathematical modelling', 'Representation of data', 'Probability', 'Correlation and regression', 'Discrete random variables', 'Normal distribution'], { lessons: 22 }),
@@ -100,12 +100,12 @@ class Core extends React.Component {
       C('ma11x', 11, 'IGCSE', 'Maths', 'Mathematics A · Exam practice', 'Maths A practice', '4MA1', 'Sara Haddad', 90000, ['Past paper walkthroughs', 'Problem solving', 'Timed mock 1', 'Timed mock 2'], { tier: 'Higher', lessons: 12, has: ['videos', 'digital', 'exams'] }),
     ];
     const bundles = [
-      { id: 'b10', tag: 'Year 10 · IGCSE', title: 'Year 10 Subject Bundle · Mathematics A', units: ['ma10'], price: 110000, extra: 'Includes the Year 10 course with all its worksheets and chapter tests.' },
-      { id: 'b11', tag: 'Year 11 · IGCSE', title: 'Year 11 Subject Bundle · Mathematics A', units: ['ma11'], price: 130000, extra: 'Includes the Year 11 course, the revision Study Guide and timed mocks.' },
-      { id: 'bfi', tag: 'Years 10–11 · IGCSE', title: 'Full International GCSE Subject Bundle · Mathematics A', units: ['ma10', 'ma11'], price: 230000, extra: 'Year 10 and Year 11 materials for the same subject and specification (4MA1 Higher).' },
-      { id: 'b12', tag: 'Year 12 · IAS', title: 'Year 12 IAS Maths with Statistics', units: ['p1', 'p2', 's1'], price: 390000, extra: 'Every unit keeps its own teacher, videos, Study Guide, homework and exams.' },
-      { id: 'b13', tag: 'Year 13 · IAL', title: 'Year 13 Maths with Statistics', units: ['p3', 'p4', 's2'], price: 390000, extra: 'Harder mixed-topic practice and full unit mocks for each unit.' },
-      { id: 'bfull', tag: 'Years 12–13 · IAL', title: 'Full IAL Maths with Statistics', units: ['p1', 'p2', 'p3', 'p4', 's1', 's2'], price: 740000, extra: 'The complete route, from P1 to S2.' }
+      { id: 'b10', tag: 'Grade 9 · IGCSE', title: 'Grade 9 Subject Bundle · Mathematics A', units: ['ma10'], price: 110000, extra: 'Includes the Grade 9 course with all its worksheets and chapter tests.' },
+      { id: 'b11', tag: 'Grade 10 · IGCSE', title: 'Grade 10 Subject Bundle · Mathematics A', units: ['ma11'], price: 130000, extra: 'Includes the Grade 10 course, the revision Study Guide and timed mocks.' },
+      { id: 'bfi', tag: 'Grades 9–10 · IGCSE', title: 'Full International GCSE Subject Bundle · Mathematics A', units: ['ma10', 'ma11'], price: 230000, extra: 'Grade 9 and Grade 10 materials for the same subject and specification (4MA1 Higher).' },
+      { id: 'b12', tag: 'Grade 11 · IAS', title: 'Grade 11 IAS Maths with Statistics', units: ['p1', 'p2', 's1'], price: 390000, extra: 'Every unit keeps its own teacher, videos, Study Guide, homework and exams.' },
+      { id: 'b13', tag: 'Grade 12 · IAL', title: 'Grade 12 Maths with Statistics', units: ['p3', 'p4', 's2'], price: 390000, extra: 'Harder mixed-topic practice and full unit mocks for each unit.' },
+      { id: 'bfull', tag: 'Grades 11–12 · IAL', title: 'Full IAL Maths with Statistics', units: ['p1', 'p2', 'p3', 'p4', 's1', 's2'], price: 740000, extra: 'The complete route, from P1 to S2.' }
     ];
     return { courses, bundles };
   }
@@ -478,7 +478,7 @@ class Core extends React.Component {
       atCat: s.aTab === 'cat', atPrices: s.aTab === 'prices', atPurch: s.aTab === 'purch', atBook: s.aTab === 'book',
       adminYears: years.map((y) => ({ title: y.title, qual: y.qual, live: courses.filter((c) => c.year === y.n && !c.soon).length, soon: courses.filter((c) => c.year === y.n && c.soon).length })),
       adminBundles: bundles.map((b) => ({ title: b.title, price: b.price, set: (e) => this.setState({ bp: Object.assign({}, this.state.bp, { [b.id]: e.target.value }) }) })),
-      purchases: s.purchases.concat([{ who: 'Sample student', item: 'Year 12 IAS Maths with Statistics', ip: 'P1', paid: 'Sample' }, { who: 'Sample student', item: 'P2', ip: '—', paid: 'Sample' }]),
+      purchases: s.purchases.concat([{ who: 'Sample student', item: 'Grade 11 IAS Maths with Statistics', ip: 'P1', paid: 'Sample' }, { who: 'Sample student', item: 'P2', ip: '—', paid: 'Sample' }]),
       adminBookings, noAdminBookings: adminBookings.length === 0
     };
   }
@@ -565,7 +565,7 @@ export default class App extends Core {
           <button key={e} type="button" className="card ccard" onClick={() => this.setState({ view: 'courses', cf: { exams: [e], grade: 'all', subject: null } })}>
             <span className="eyebrow">{CURRICULA[0].note}</span>
             <h3 style={S(`font-size: 24px; letter-spacing: -0.03em`)}>{EXAM_LONG[e]}</h3>
-            <span className="row between" style={S(`font-size: 13px; color: #5B6478`)}><span>{{ IGCSE: 'Grades 9–10 · Years 10–11', IAS: 'Grade 11 · Year 12', IAL: 'Grade 12 · Year 13' }[e]}</span><span style={S(`color: ${accent}; font-weight: 500`)}>Open <Icon name="next" size={14} className="flip" /></span></span>
+            <span className="row between" style={S(`font-size: 13px; color: #5B6478`)}><span>{{ IGCSE: 'Grades 9–10', IAS: 'Grade 11', IAL: 'Grade 12' }[e]}</span><span style={S(`color: ${accent}; font-weight: 500`)}>Open <Icon name="next" size={14} className="flip" /></span></span>
           </button>
         ))}
       </div>

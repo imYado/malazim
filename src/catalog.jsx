@@ -16,8 +16,8 @@ export const ALL_EXAMS = CURRICULA.flatMap((c) => c.exams);
 export const GRADES = [9, 10, 11, 12];
 export const gradeOf = (c) => (c.grade != null ? c.grade : c.year - 1);
 export const curriculumOf = (exam) => (CURRICULA.find((c) => c.exams.includes(exam)) || {}).id;
-// British courses also show the UK year (Grade 11 = Year 12)
-export const gradeLabel = (c) => (curriculumOf(c.qual) === 'british' && c.year ? `Grade ${gradeOf(c)} · Year ${c.year}` : `Grade ${gradeOf(c)}`);
+// Courses are labelled by grade only (Grade 9 = UK Year 10), so the label always matches the Grade filter
+export const gradeLabel = (c) => `Grade ${gradeOf(c)}`;
 const slug = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 export const teacherBySlug = (sl) => TEACHERS.find((t) => slug(t.name) === sl);
 export const teacherSlug = slug;
