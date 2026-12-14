@@ -231,9 +231,9 @@ export function CourseThumb({ c }) {
 
 /* ---------------- Animated teacher in the hero ---------------- */
 // The mascot: waves with a happy face when the page opens. After that each click plays the next clip:
-// angry eyebrows, then a wave, then angry again, and so on. Each clip starts and ends on the same still pose,
+// a bored, disappointed look, then a wave, then the look again, and so on. Each clip starts and ends on the same still pose,
 // so swapping between the clip and the still frame is seamless.
-const CLIPS = { hi: ['teacher-hi.webp', 3780], angry: ['teacher-angry.webp', 1932], wave: ['teacher-wave.webp', 2772] };
+const CLIPS = { hi: ['teacher-hi.webp', 3780], meh: ['teacher-meh.webp', 1932], wave: ['teacher-wave.webp', 2772] };
 export function HeroTeacher() {
   const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [clip, setClip] = useState(reduce ? null : { url: CLIPS.hi[0], ms: CLIPS.hi[1], first: true });
@@ -251,7 +251,7 @@ export function HeroTeacher() {
   };
   const play = () => {
     if (clip) return; // let the current clip finish
-    const k = n.current % 2 === 0 ? 'angry' : 'wave'; n.current++;
+    const k = n.current % 2 === 0 ? 'meh' : 'wave'; n.current++;
     const b = blobs.current[k];
     setClip({ url: b ? URL.createObjectURL(b) : CLIPS[k][0] + '?' + Date.now(), ms: CLIPS[k][1] });
   };
