@@ -532,9 +532,9 @@ export default class App extends Core {
             <button type="submit" className="btn btn-p" style={S(`height: 44px`)}>Find your course</button>
           </form>
         </div>
-        <div className="hero-art" aria-label="A teacher at a whiteboard, the lesson paused at Question 6" role="img">
-          <div className="hv">
-            <div className="hv-photo" data-noi18n dir="ltr"><svg className="stick" viewBox="0 0 320 200" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <div className="hero-art" aria-label="A teacher at a whiteboard" role="img">
+          <div className="hv hv-min">
+            <div className="hv-photo" data-noi18n dir="ltr"><svg className="stick" viewBox="22 22 256 160" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
               <g fill="none" stroke="#E9EFF7" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="30" y="34" width="156" height="96" rx="10" strokeWidth="2.5" fill="rgba(233,239,247,.06)" />
                 <path d="M50 66h70M50 90h96M50 112h52" strokeWidth="5" opacity=".35" />
@@ -542,9 +542,7 @@ export default class App extends Core {
               </g>
             </svg></div>
             <HeroTeacher />
-            <div className="hv-top"><span className="hv-chip">P1 · Lesson 5</span><span className="hv-chip hv-paused"><Icon name="play" size={11} fill="currentColor" />Paused at 04:12</span></div>
-            <div className="hv-cap">“Go to page 24 in your Study Guide and solve Question 6.”</div>
-            <div className="hv-bar"><i style={S(`width: 44%`)}></i><b style={S(`left: 44%`)}></b></div>
+            <div className="hv-bar"><i style={S(`width: 44%`)}></i></div>
           </div>
         </div>
       </div>
