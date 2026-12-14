@@ -38,6 +38,10 @@ export function ensure() {
     await sql`alter table users add column if not exists first_name text`;
     await sql`alter table users add column if not exists last_name text`;
     await sql`alter table users add column if not exists avatar text`;
+    await sql`alter table users add column if not exists deactivated_at timestamptz`;
+    // a phone number taken off an account stays reserved for 60 days (nobody else can use it; it still works for password reset)
+    await sql`create table if not exists reserved_phones (phone text primary key, user_id text, until timestamptz not null)`;
+    await sql`create table if not exists reset_codes (id serial primary key, user_id text not null, phone text not null, code_hash text not null, expires_at timestamptz not null, tries int not null default 0, created_at timestamptz not null default now())`;
     const u = String(process.env.ADMIN_USERNAME || '').trim().replace(/^@+/, '').toLowerCase();
     const ph = String(process.env.ADMIN_PHONE || '').trim();
     const pw = String(process.env.ADMIN_PASSWORD_HASH || '').trim();
@@ -45,5 +49,15 @@ export function ensure() {
       await sql`insert into users (id, username, phone, role, pw, created_by) values (${'admin-' + u}, ${u}, ${ph}, 'admin', ${pw}, 'setup') on conflict do nothing`;
     }
   })().catch((e) => { ready = null; throw e; });
-  return ready;
+  return ready.then(purge);
+}
+
+// Accounts deleted more than 60 days ago are removed for good; old phone reservations and codes expire.
+let lastPurge = 0;
+async function purge() {
+  if (Date.now() - lastPurge < 3600000) return;
+  lastPurge = Date.now();
+  await sql`delete from users where deactivated_at is not null and deactivated_at < now() - interval '60 days'`;
+  await sql`delete from reserved_phones where until < now()`;
+  await sql`delete from reset_codes where expires_at < now() - interval '1 day'`;
 }

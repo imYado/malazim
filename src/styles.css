@@ -576,3 +576,12 @@ html[dir=rtl] .flipx{display:inline-block;transform:scaleX(-1)}
 .icob:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:6px}
 .modesw{padding:3px}.modesw button{height:30px;font-size:13px;padding:0 12px}
 .rail{max-height:calc(100vh - 140px);overflow-y:auto}
+.btn-red{background:#E5484D;color:#fff}.btn-red:hover{background:#d23c41}
+.btn.danger{color:#E5484D}
+.acctrow{width:100%;justify-content:space-between;font-weight:500;text-align:start}
+.acctrow:hover{background:#F6F9FC}
+.codebox{letter-spacing:.4em;font-size:22px;text-align:center;font-weight:700}
+.cband{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 28px;background:#F1F6FC;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding:28px calc(50vw - 50%);margin-top:4px}
+.cband-side{align-items:flex-end}
+html[dir=rtl] .cband-side{align-items:flex-start}
+@media (max-width:640px){.cband{padding:22px 16px}.cband-side{align-items:flex-start}.cband .h1{font-size:30px!important}}

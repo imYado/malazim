@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PW_RULES, pwOk, signUp, logIn, logOut, changePassword, current, subscribe, all, loadAll, createAccount, adminSetPassword, adminSetRole, adminRemove, saveAvatar, ROLES } from './accounts.js';
-import { UserAvatar, fullName, shrinkImage } from './people.jsx';
+import { PW_RULES, pwOk, signUp, logIn, logOut, changePassword, current, subscribe, all, loadAll, createAccount, adminSetPassword, adminSetRole, adminRemove, forgot, resetPassword, wasReactivated, ROLES } from './accounts.js';
+import { UserAvatar, fullName } from './people.jsx';
 
 /* ---------------- Log in / sign up ----------------
    Accounts: @username (4+ characters), phone number, optional email, password. See accounts.js. */
@@ -84,7 +84,19 @@ export function AuthModal({ mode: startMode, onClose }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  const to = (m) => () => { setMode(m); setMsg(null); setPw(''); setPw2(''); setF(EMPTY); };
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
+  const [demo, setDemo] = useState('');
+  const to = (m) => () => { setMode(m); setMsg(null); setPw(''); setPw2(''); setF(EMPTY); setSent(false); setCode(''); setDemo(''); };
+  async function sendCode(e) {
+    if (e) e.preventDefault();
+    setMsg(null); setBusy(true);
+    const r = await forgot(phone); setBusy(false);
+    if (r.error) { setMsg([r.error, false]); return; }
+    setSent(true); setDemo(r.demoCode || '');
+    setMsg([r.demoCode ? 'Offline copy: there is no phone here, so your code is shown below.' : 'If this number has an account, we texted it a 6-digit code.', true]);
+  }
 
   async function submit(e) {
     e.preventDefault();
@@ -92,18 +104,21 @@ export function AuthModal({ mode: startMode, onClose }) {
     let err = '';
     try {
       if (mode === 'login') err = await logIn(id, pw);
+      else if (mode === 'forgot') err = pw2 !== f.password ? 'The two passwords do not match.' : await resetPassword(phone, code, f.password);
       else if (mode === 'signup') err = pw2 !== f.password ? 'The two passwords do not match.' : await signUp(f);
       else if (mode === 'change') err = pw2 !== f.password ? 'The two passwords do not match.' : await changePassword(pw, f.password);
     } catch (x) { err = 'Something went wrong. Please try again.'; }
     setBusy(false);
     if (err) { setMsg([err, false]); return; }
-    if (mode === 'change') { setMsg(['Password changed.', true]); setTimeout(onClose, 1000); } else onClose();
+    if (mode === 'change' || mode === 'forgot') { setMsg([mode === 'forgot' ? 'Password changed. You are logged in.' : 'Password changed.', true]); setTimeout(onClose, 1000); }
+    else if (mode === 'login' && wasReactivated()) { setMsg(['Welcome back! Your account is active again.', true]); setTimeout(onClose, 1600); }
+    else onClose();
     // new students get the optional grade and exams step once, right after sign-up
     if (mode === 'signup') setTimeout(() => window.dispatchEvent(new Event('malazim-profile')), 0);
   }
 
   const titles = { login: 'Log in', signup: 'Create your account', forgot: 'Forgot your password?', change: 'Change password' };
-  const newPw = mode === 'signup' || mode === 'change';
+  const newPw = mode === 'signup' || mode === 'change' || mode === 'forgot';
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="card" style={{ maxWidth: 440, width: '100%', padding: 26, display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', maxHeight: 'calc(100vh - 32px)', overflowY: 'auto' }}>
@@ -115,11 +130,14 @@ export function AuthModal({ mode: startMode, onClose }) {
             <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'on' : ''} onClick={to('signup')}>Sign up</button>
           </div>
         ) : null}
-        {mode === 'forgot' ? (
-          <>
-            <p className="muted" style={{ fontSize: 15, lineHeight: 1.55 }}>Contact the academy with the phone number on your account. An admin will set a new password for you.</p>
-            <button type="button" className="btn btn-p" onClick={to('login')}>Back to log in</button>
-          </>
+        {mode === 'forgot' && !sent ? (
+          <form className="stack" style={{ gap: 12 }} onSubmit={sendCode} noValidate>
+            <p className="muted" style={{ fontSize: 15, lineHeight: 1.55 }}>We'll text a code to the phone number on your account.</p>
+            <label className="lbl">Phone number<input className="inp" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="07XX XXX XXXX" /></label>
+            {msg ? <p role="status" style={{ fontSize: 14, color: msg[1] ? 'var(--ok)' : 'var(--bad)' }}>{msg[0]}</p> : null}
+            <button type="submit" className="btn btn-p" disabled={busy || !phone.trim()}>{busy ? 'Please wait…' : 'Send code'}</button>
+            <button type="button" className="linkbtn" onClick={to('login')}>Back to log in</button>
+          </form>
         ) : (
           <form className="stack" style={{ gap: 12 }} onSubmit={submit} noValidate>
             {mode === 'login' ? (
@@ -129,6 +147,14 @@ export function AuthModal({ mode: startMode, onClose }) {
               </>
             ) : null}
             {mode === 'signup' ? <NewAccountFields f={f} set={setF} show={show} setShow={setShow} /> : null}
+            {mode === 'forgot' ? (
+              <>
+                {demo ? <p className="card" style={{ padding: '10px 14px', textAlign: 'center', background: '#EEF5FF' }}><span className="muted" style={{ fontSize: 13 }}>Your code</span><br /><b className="num" dir="ltr" style={{ fontSize: 22, letterSpacing: '.2em' }}>{demo}</b></p> : null}
+                <label className="lbl">Code<input className="inp codebox num" inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="••••••" /></label>
+                <PwField label="New password" value={f.password} onChange={(v) => setF(Object.assign({}, f, { password: v }))} auto="new-password" show={show} setShow={setShow} />
+                <Checklist pw={f.password} />
+              </>
+            ) : null}
             {mode === 'change' ? (
               <>
                 <PwField label="Current password" value={pw} onChange={setPw} auto="current-password" show={show} setShow={setShow} />
@@ -143,9 +169,10 @@ export function AuthModal({ mode: startMode, onClose }) {
               </>
             ) : null}
             {msg ? <p role="status" style={{ fontSize: 14, color: msg[1] ? 'var(--ok)' : 'var(--bad)' }}>{msg[0]}</p> : null}
-            <button type="submit" className="btn btn-p" disabled={busy || (mode === 'login' && (!id.trim() || !pw)) || (newPw && (!pwOk(f.password) || f.password !== pw2))}>
+            <button type="submit" className="btn btn-p" disabled={busy || (mode === 'login' && (!id.trim() || !pw)) || (mode === 'forgot' && code.length !== 6) || (newPw && (!pwOk(f.password) || f.password !== pw2))}>
               {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : 'Save new password'}
             </button>
+            {mode === 'forgot' ? <button type="button" className="linkbtn" disabled={busy} onClick={() => sendCode()}>Send a new code</button> : null}
             {mode === 'login' ? <button type="button" className="linkbtn" onClick={to('forgot')}>Forgot your password?</button> : null}
           </form>
         )}
@@ -154,71 +181,23 @@ export function AuthModal({ mode: startMode, onClose }) {
   );
 }
 
-const ROLE_LABEL = Object.fromEntries(ROLES);
-
-function AvatarModal({ acc, onClose }) {
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  const pick = async (e) => {
-    const file = e.target.files && e.target.files[0]; e.target.value = '';
-    if (!file) return;
-    setBusy(true); setMsg('');
-    try { const err = await saveAvatar(await shrinkImage(file)); if (err) setMsg(err); } catch (x) { setMsg(x.message); }
-    setBusy(false);
-  };
-  const remove = async () => { setBusy(true); setMsg(await saveAvatar('')); setBusy(false); };
-  return (
-    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="av-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="card" style={{ maxWidth: 380, width: '100%', padding: 26, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center', position: 'relative', textAlign: 'center' }}>
-        <button type="button" aria-label="Close" onClick={onClose} className="xbtn">×</button>
-        <h3 className="h2" id="av-title">Profile picture</h3>
-        <UserAvatar p={acc} size={112} />
-        <span style={{ fontWeight: 600 }}>{fullName(acc)}</span>
-        <bdi dir="ltr" data-noi18n className="muted" style={{ marginTop: -10 }}>@{acc.username}</bdi>
-        <p className="muted" style={{ fontSize: 13.5 }}>{acc.avatar ? 'Everyone in your classes sees this picture.' : 'Without a picture, people see your initials on your own colour.'}</p>
-        <div className="row" style={{ gap: 8, justifyContent: 'center' }}>
-          <label className={'btn btn-p' + (busy ? ' disabled' : '')} style={{ cursor: 'pointer' }}>{acc.avatar ? 'Change picture' : 'Upload picture'}<input type="file" accept="image/*" onChange={pick} disabled={busy} style={{ display: 'none' }} /></label>
-          {acc.avatar ? <button type="button" className="btn btn-w" disabled={busy} onClick={remove}>Remove</button> : null}
-        </div>
-        {msg ? <p role="status" style={{ fontSize: 14, color: 'var(--bad)' }}>{msg}</p> : null}
-      </div>
-    </div>
-  );
-}
 
 export function AuthButton() {
   const acc = useAccount();
   const [open, setOpen] = useState(null);
-  const [menu, setMenu] = useState(false);
   return (
     <>
       {acc ? (
-        <span style={{ position: 'relative', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-          <button type="button" className="btn btn-sm btn-g" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} aria-label="Account">
-            <UserAvatar p={acc} size={24} /><bdi className="hide-txt" dir="ltr" data-noi18n>@{acc.username}</bdi>
-          </button>
-          {menu ? (
-            <span className="authmenu" role="menu">
-              <span style={{ padding: '6px 10px 8px', display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontWeight: 600 }} data-noi18n>{fullName(acc)}</span><bdi dir="ltr" data-noi18n className="muted" style={{ fontSize: 13 }}>@{acc.username}</bdi><span className="muted" style={{ fontSize: 13 }}>{`${ROLE_LABEL[acc.role]} account`}</span></span>
-              <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen('avatar'); }}>Profile picture</button>
-              {acc.role === 'student' ? <button type="button" role="menuitem" onClick={() => { setMenu(false); window.dispatchEvent(new Event('malazim-profile')); }}>My grade and exams</button> : null}
-              <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen('change'); }}>Change password</button>
-              <button type="button" role="menuitem" onClick={() => { setMenu(false); logOut(); }}>Log out</button>
-            </span>
-          ) : null}
-        </span>
+        <button type="button" className="btn btn-sm btn-g" onClick={() => { window.location.hash = '#/account'; }} aria-label="Your account">
+          <UserAvatar p={acc} size={24} /><bdi className="hide-txt" dir="ltr" data-noi18n>@{acc.username}</bdi>
+        </button>
       ) : (
         <button type="button" className="btn btn-sm btn-p" onClick={() => setOpen('login')} aria-label="Log in">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg><span className="hide-txt">Log in</span>
         </button>
       )}
       {/* portal: the sticky header's backdrop-filter would otherwise trap the fixed modal inside it */}
-      {open === 'avatar' && acc ? createPortal(<AvatarModal acc={acc} onClose={() => setOpen(null)} />, document.body) : open && open !== 'avatar' ? createPortal(<AuthModal mode={open} onClose={() => setOpen(null)} />, document.body) : null}
+      {open ? createPortal(<AuthModal mode={open} onClose={() => setOpen(null)} />, document.body) : null}
     </>
   );
 }

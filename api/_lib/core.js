@@ -22,7 +22,7 @@ export function checkPassword(pw, stored) {
 const tokenHash = (t) => createHash('sha256').update(t).digest('hex');
 export const newId = () => 'u' + randomBytes(9).toString('base64url');
 
-export const publicUser = (u) => u && ({ id: u.id, firstName: u.first_name || '', lastName: u.last_name || '', avatar: u.avatar || '', username: u.username, phone: u.phone, email: u.email || '', role: u.role, profile: u.profile || null, createdBy: u.created_by || '', createdAt: u.created_at });
+export const publicUser = (u) => u && ({ id: u.id, firstName: u.first_name || '', lastName: u.last_name || '', avatar: u.avatar || '', username: u.username, phone: u.phone, email: u.email || '', role: u.role, profile: u.profile || null, deactivatedAt: u.deactivated_at || null, createdBy: u.created_by || '', createdAt: u.created_at });
 
 function cookies(req) {
   const out = {};
@@ -48,7 +48,7 @@ export async function endSession(req, res) {
 export async function sessionUser(req) {
   const t = cookies(req)[COOKIE];
   if (!t) return null;
-  const rows = await sql`select u.* from sessions s join users u on u.id = s.user_id where s.token = ${tokenHash(t)} and s.expires_at > now()`;
+  const rows = await sql`select u.* from sessions s join users u on u.id = s.user_id where s.token = ${tokenHash(t)} and s.expires_at > now() and u.deactivated_at is null`;
   return rows[0] || null;
 }
 

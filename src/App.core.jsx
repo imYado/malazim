@@ -6,6 +6,7 @@ import { CoursesPage, TeacherPage, MyCourses, ProfileModal, CURRICULA, EXAMS, EX
 import { setLang, getLang } from './i18n.js';
 import { AuthButton, AccountsAdmin } from './auth.jsx';
 import { NoteBell, NewsAdmin } from './notes.jsx';
+import { AccountPage } from './account-page.jsx';
 import { saveProfile } from './accounts.js';
 import { BrandMark } from './brand.jsx';
 import { HowItWorks, WHATSAPP, Icon, TeacherPhoto, TeachersSection, FeaturesFaq, Modals, TEACHERS, CourseThumb, HeroTeacher } from './home.jsx';
@@ -505,7 +506,7 @@ export default class App extends Core {
       <div style={S(`display: flex; align-items: center; gap: 8px; flex-shrink: 0`)}>
         <button type="button" className="btn btn-sm btn-g" data-noi18n onClick={() => { setLang(getLang() === 'ar' ? 'en' : 'ar'); this.forceUpdate(); }} aria-label={getLang() === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'} style={S(`font-family: 'Readex Pro', sans-serif; font-weight: 600`)}>{getLang() === 'ar' ? 'English' : 'عربي'}</button>
         {this.state.role !== 'admin' ? <button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ modal: 'code', codeMsg: '', codeOk: false })}>Activate code</button> : null}
-        <button type="button" className="btn btn-sm btn-g hide-s" aria-label="Search courses" onClick={goCourses} style={S(`color: #5B6478`)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>{this.state.role !== 'admin' ? <span className="dsearch">Search</span> : null}</button>
+        
         {this.state.account ? <NoteBell app={this} /> : null}
         <AuthButton />
         {this.state.account && this.state.account.role === 'admin' ? <div className="seg modesw" role="tablist" aria-label="Use the site as">
@@ -557,7 +558,7 @@ export default class App extends Core {
       </ul>
     </section>
 
-    <section className="sec band intro">
+    <section className="sec intro">
       <h2 className="h2">Find your courses.</h2>
       <div className="g3 yrs">
         {CURRICULA[0].exams.map((e) => (
@@ -570,7 +571,7 @@ export default class App extends Core {
       </div>
     </section>
 
-    <section className="sec intro intro-cta">
+    <section className="sec band intro intro-cta">
       <h2 className="h1">Try a free lesson.</h2>
       <p className="lead muted">No account needed.</p>
       <div className="row" style={S(`justify-content: center; gap: 12px`)}>
@@ -691,7 +692,16 @@ export default class App extends Core {
   {(isCourse) ? <>
     <section className="sec" style={S(`padding-top: 32px`)}>
       <button type="button" className="btn btn-sm btn-g" onClick={c0.backYear} style={S(`align-self: flex-start`)}><Icon name="back" size={16} className="flip" />Courses</button>
-      <div className="split">
+      {(c0.isOwned || c0.isExpired) ? <div className="cband">
+        <div className="stack" style={S(`gap: 10px; min-width: 0`)}>
+          <h1 className="h1" style={S(`font-size: 38px`)}>{c0.title}</h1>
+          <div className="row" style={S(`gap: 10px`)}><TeacherPhoto name={c0.teacher} size="34px" /><b style={S(`font-weight: 600`)}>{c0.teacher}</b></div>
+        </div>
+        <div className="stack cband-side" style={S(`gap: 8px`)}>
+          <span style={S(`font-size: 14px; font-weight: 500`)}>{c0.isOwned ? c0.untilText : c0.endedText}</span>
+          {(c0.canExtend || c0.isExpired) ? <button type="button" className={c0.isExpired ? 'btn btn-p btn-sm' : 'btn btn-w btn-sm'} onClick={c0.extend}>{c0.extendLabel}</button> : null}
+        </div>
+      </div> : <div className="split">
         <div className="card" style={S(`padding: 32px; display: flex; flex-direction: column; gap: 14px`)}>
           <div className="row"><span className="chip">{c0.code}</span><span className="chip">{c0.qualLabel}</span><span className="chip">{c0.yearLabel}</span><span className={c0.badgeCls}>{c0.badge}</span></div>
           <h1 className="h1" style={S(`font-size: 42px`)}>{c0.title}</h1>
@@ -730,7 +740,7 @@ export default class App extends Core {
             <div className="row between" style={S(`padding: 10px 0`)}><span className="muted">In-person exams</span><span>{c0.ipLabel}</span></div>
           </div>
         </div>
-      </div>
+      </div>}
 
       {(c0.notOwned) ? <>
         <div className="g2">
@@ -1239,6 +1249,7 @@ export default class App extends Core {
   </> : null}
 
   {this.state.view === 'class' ? <ClassSpace app={this} /> : null}
+  {this.state.view === 'account' ? <AccountPage app={this} /> : null}
 
   <footer className="ftr">
     <div className="row between" style={S(`gap: 16px`)}>

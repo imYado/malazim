@@ -10,7 +10,7 @@
              with hashed passwords and an httpOnly session cookie.
    - 'local' (default, used by the offline laptop file): accounts live in this browser's localStorage only,
              and the first admin comes from VITE_ADMIN_USERNAME / VITE_ADMIN_PHONE / VITE_ADMIN_PASSWORD_HASH. */
-import { ROLES, PW_RULES, pwOk, normUser, normPhone, normEmail, normName, usernameError, fieldsError, avatarOk } from './account-rules.js';
+import { ROLES, PW_RULES, pwOk, normUser, normPhone, normEmail, normName, usernameError, nameError, fieldsError, avatarOk } from './account-rules.js';
 export { ROLES, PW_RULES, pwOk, normUser, normPhone, usernameError };
 export const MODE = import.meta.env.VITE_ACCOUNTS === 'api' ? 'api' : 'local';
 
@@ -22,7 +22,18 @@ const listeners = new Set();
 export const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = () => listeners.forEach((fn) => fn(current()));
 
-function read() { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+const DAY = 86400000; const KEEP = 60 * DAY;
+const RES = 'malazim-reserved-phones';
+// Deleted accounts are kept for 60 days (logging in brings them back), then removed for good.
+function read() {
+  let a = []; try { a = JSON.parse(localStorage.getItem(KEY) || '[]'); if (!Array.isArray(a)) a = []; } catch (e) { a = []; }
+  const live = a.filter((x) => !(x.deactivatedAt && Date.now() - x.deactivatedAt > KEEP));
+  if (live.length !== a.length) { try { localStorage.setItem(KEY, JSON.stringify(live)); } catch (e) { /* ignore */ } }
+  return live;
+}
+function reserved() { try { return (JSON.parse(localStorage.getItem(RES) || '[]') || []).filter((r) => r.until > Date.now()); } catch (e) { return []; } }
+function saveReserved(list) { try { localStorage.setItem(RES, JSON.stringify(list)); } catch (e) { /* ignore */ } }
+const phoneTaken = (ph, myId) => read().some((a) => a.phone === ph && a.id !== myId) || reserved().some((r) => r.phone === ph && r.userId !== myId);
 function write(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* storage full or blocked */ } emit(); }
 
 // Seed the first admin from build settings (only if no account already uses that username).
@@ -39,7 +50,7 @@ function write(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } 
 })();
 
 const L_all = () => read();
-const L_current = () => { let id = null; try { id = localStorage.getItem(SES); } catch (e) { /* ignore */ } return read().find((a) => a.id === id) || null; };
+const L_current = () => { let id = null; try { id = localStorage.getItem(SES); } catch (e) { /* ignore */ } return read().find((a) => a.id === id && !a.deactivatedAt) || null; };
 
 
 /* ---------------- Password hashing (PBKDF2-SHA256, Web Crypto) ---------------- */
@@ -66,7 +77,7 @@ function checkNew(data, byAdmin, role) {
   const err = fieldsError(data, byAdmin, role); if (err) return err;
   const list = read();
   if (list.some((a) => a.username === normUser(data.username))) return 'That username is taken.';
-  if (list.some((a) => a.phone === normPhone(data.phone))) return 'An account already uses this phone number.';
+  if (phoneTaken(normPhone(data.phone))) return 'An account already uses this phone number.';
   const em = normEmail(data.email);
   if (em && list.some((a) => a.email === em)) return 'An account already uses this email.';
   return '';
@@ -97,7 +108,56 @@ async function L_logIn(id, password) {
   const acc = read().find((a) => a.username === u || (ph && a.phone === ph) || (em && a.email && a.email === em));
   // same message either way, so the form doesn't reveal which usernames exist
   if (!acc || !(await checkPassword(password, acc.pw))) return 'Wrong username, phone or password.';
+  if (acc.deactivatedAt) { write(read().map((a) => (a.id === acc.id ? Object.assign({}, a, { deactivatedAt: null }) : a))); reactivated = true; }
   try { localStorage.setItem(SES, acc.id); } catch (e) { /* ignore */ }
+  emit();
+  return '';
+}
+
+let reactivated = false;
+export const wasReactivated = () => { const r = reactivated; reactivated = false; return r; };
+
+function L_saveAccount(f) {
+  const me = L_current(); if (!me) return 'Log in first.';
+  const ne = nameError(f.firstName, f.lastName, me.role === 'teacher'); if (ne) return ne;
+  const ue = usernameError(f.username, me.role === 'admin'); if (ue) return ue;
+  const u = normUser(f.username); const ph = normPhone(f.phone);
+  if (!ph) return 'Enter an Iraqi mobile number, e.g. 07XX XXX XXXX.';
+  if (u !== me.username && read().some((a) => a.username === u)) return 'That username is taken.';
+  if (ph !== me.phone) {
+    if (phoneTaken(ph, me.id)) return 'An account already uses this phone number.';
+    saveReserved(reserved().filter((r) => r.phone !== ph && r.phone !== me.phone).concat([{ phone: me.phone, userId: me.id, until: Date.now() + KEEP }]));
+  }
+  write(read().map((a) => (a.id === me.id ? Object.assign({}, a, { firstName: normName(f.firstName), lastName: normName(f.lastName), username: u, phone: ph }) : a)));
+  return '';
+}
+async function L_deactivate(pw) {
+  const me = L_current(); if (!me) return 'Log in first.';
+  if (!(await checkPassword(pw, me.pw))) return 'Your password is wrong.';
+  if (me.role === 'admin' && read().filter((a) => a.role === 'admin' && !a.deactivatedAt).length <= 1) return 'You are the only admin. Make another admin first.';
+  write(read().map((a) => (a.id === me.id ? Object.assign({}, a, { deactivatedAt: Date.now() }) : a)));
+  L_logOut();
+  return '';
+}
+// Offline copy: there is no phone to text, so the code is shown on screen instead.
+const codes = {};
+function L_forgot(phone) {
+  const ph = normPhone(phone); if (!ph) return { error: 'Enter an Iraqi mobile number, e.g. 07XX XXX XXXX.' };
+  const acc = read().find((a) => a.phone === ph) || read().find((a) => reserved().some((r) => r.phone === ph && r.userId === a.id));
+  if (!acc) return { error: '' };
+  const code = String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
+  codes[ph] = { code, id: acc.id, until: Date.now() + 600000, tries: 0 };
+  return { error: '', demoCode: code };
+}
+async function L_reset(phone, code, pw) {
+  const ph = normPhone(phone); const c = codes[ph];
+  if (!pwOk(pw)) return 'The new password does not meet all the requirements yet.';
+  if (!c || c.until < Date.now() || c.tries >= 5) return 'That code has expired. Ask for a new one.';
+  if (String(code).replace(/\D/g, '') !== c.code) { c.tries++; return 'Wrong code. Check the text message and try again.'; }
+  delete codes[ph];
+  const hash = await hashPassword(pw);
+  write(read().map((a) => (a.id === c.id ? Object.assign({}, a, { pw: hash, deactivatedAt: null }) : a)));
+  try { localStorage.setItem(SES, c.id); } catch (e) { /* ignore */ }
   emit();
   return '';
 }
@@ -156,7 +216,11 @@ const API = {
   current: () => cache.me,
   all: () => cache.users,
   async signUp(f) { const err = fieldsError(f, false); if (err) return err; const d = await call('/api/auth', 'POST', Object.assign({ action: 'signup' }, f)); if (d.error) return d.error; setMe(d.user); return ''; },
-  async logIn(id, password) { const d = await call('/api/auth', 'POST', { action: 'login', id, password }); if (d.error) return d.error; setMe(d.user); return ''; },
+  async logIn(id, password) { const d = await call('/api/auth', 'POST', { action: 'login', id, password }); if (d.error) return d.error; reactivated = !!d.reactivated; setMe(d.user); return ''; },
+  async saveAccount(f) { const d = await call('/api/auth', 'POST', Object.assign({ action: 'account' }, f)); if (d.error) return d.error; setMe(d.user); return ''; },
+  async deactivate(password) { const d = await call('/api/auth', 'POST', { action: 'deactivate', password }); if (d.error) return d.error; setMe(null); return ''; },
+  async forgot(phone) { const d = await call('/api/auth', 'POST', { action: 'forgot', phone }); return { error: d.error || '' }; },
+  async reset(phone, code, password) { const d = await call('/api/auth', 'POST', { action: 'reset', phone, code, password }); if (d.error) return d.error; setMe(d.user); return ''; },
   logOut() { call('/api/auth', 'POST', { action: 'logout' }).then(() => setMe(null)); },
   async changePassword(old, password) { if (!pwOk(password)) return 'The new password does not meet all the requirements yet.'; const d = await call('/api/auth', 'POST', { action: 'password', old, password }); return d.error || ''; },
   async createAccount(f, role) { const err = fieldsError(f, true, role); if (err) return err; const d = await call('/api/users', 'POST', Object.assign({ role }, f)); if (d.error) return d.error; await loadAll(); return ''; },
@@ -175,7 +239,7 @@ function L_saveAvatar(avatar) {
   write(read().map((a) => (a.id === me.id ? Object.assign({}, a, { avatar: avatar || '' }) : a)));
   return '';
 }
-const LOCAL = { saveAvatar: L_saveAvatar, saveProfile: L_saveProfile, current: L_current, all: L_all, signUp: L_signUp, logIn: L_logIn, logOut: L_logOut, changePassword: L_changePassword, createAccount: L_createAccount, adminSetPassword: L_adminSetPassword, adminSetRole: L_adminSetRole, adminRemove: L_adminRemove };
+const LOCAL = { saveAccount: L_saveAccount, deactivate: L_deactivate, forgot: L_forgot, reset: L_reset, saveAvatar: L_saveAvatar, saveProfile: L_saveProfile, current: L_current, all: L_all, signUp: L_signUp, logIn: L_logIn, logOut: L_logOut, changePassword: L_changePassword, createAccount: L_createAccount, adminSetPassword: L_adminSetPassword, adminSetRole: L_adminSetRole, adminRemove: L_adminRemove };
 const B = MODE === 'api' ? API : LOCAL;
 
 export function current() { return B.current(); }
@@ -195,3 +259,7 @@ export const adminSetRole = (id, r) => Promise.resolve(B.adminSetRole(id, r));
 export const adminRemove = (id) => Promise.resolve(B.adminRemove(id));
 export const saveProfile = (p) => Promise.resolve(B.saveProfile(p));
 export const saveAvatar = (a) => Promise.resolve(B.saveAvatar(a));
+export const saveAccount = (f) => Promise.resolve(B.saveAccount(f));
+export const deactivate = (pw) => Promise.resolve(B.deactivate(pw));
+export const forgot = (ph) => Promise.resolve(B.forgot(ph));
+export const resetPassword = (ph, code, pw) => Promise.resolve(B.reset(ph, code, pw));

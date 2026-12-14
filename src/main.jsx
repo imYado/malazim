@@ -23,7 +23,7 @@ function guard(o, acc) {
 const SAVE_KEY = 'academy-demo-v1';
 const SAVED = ['role', 'owned', 'until', 'expired', 'ip', 'hw', 'exStatus', 'a1', 'a2', 'a3', 'a4', 'mk', 'exFb', 'book', 'staff', 't', 'qDone', 'bms',
   'tasks', 'fu', 'live', 'liveReq', 'helpSent', 'helpText', 'purchases', 'bp', 'sitting', 'arabic', 'parent', 'nh', 'nhPosted', 'lastPaid', 'pos', 'cues', 'cueDone', 'lessonSel', 'posts', 'exams', 'qwork', 'watched', 'profile', 'cf', 'tutor', 'usedCodes', 'noteSeen', 'adminNews', 'people', 'stuState'];
-const VIEWS = ['home', 'year', 'sections', 'courses', 'course', 'bundle', 'lesson', 'checkout', 'paid', 'bundles', 'my', 'tools', 'teacher', 'follow', 'admin', 'class', 'faq', 'tutor', 'mycourses'];
+const VIEWS = ['home', 'year', 'sections', 'courses', 'course', 'bundle', 'lesson', 'checkout', 'paid', 'bundles', 'my', 'tools', 'teacher', 'follow', 'admin', 'class', 'faq', 'tutor', 'mycourses', 'account'];
 
 function fromHash() {
   const [view, param, tab] = window.location.hash.replace(/^#\/?/, '').split('/');
@@ -65,14 +65,14 @@ class Site extends App {
     this.state.account = current();
     Object.assign(this.state, guard(this.state, this.state.account));
     Object.assign(this.state, this.modeSwap({ role: 'student' }, this.state));
-    if (!['student', 'admin'].includes(this.state.role) && this.state.view !== 'class' && this.state.view !== this.state.role) this.state.view = HOME_OF[this.state.role];
+    if (!['student', 'admin'].includes(this.state.role) && !['class', 'account'].includes(this.state.view) && this.state.view !== this.state.role) this.state.view = HOME_OF[this.state.role];
   }
   componentDidMount() {
     super.componentDidMount();
     this.onPop = () => { const h = fromHash(); this.setState(Object.assign(h, guard(Object.assign({ role: this.state.role }, h), this.state.account)), () => { const t = toHash(this.state); if (window.location.hash !== t) window.history.replaceState(null, '', t); }); };
     this.unsub = subscribe((acc) => {
       const role = baseRole(acc);
-      const keep = (role === 'student' && !['teacher', 'follow', 'admin'].includes(this.state.view)) || (role === 'admin' && !['teacher', 'follow'].includes(this.state.view));
+      const keep = (acc && this.state.view === 'account') || (role === 'student' && !['teacher', 'follow', 'admin'].includes(this.state.view)) || (role === 'admin' && !['teacher', 'follow'].includes(this.state.view));
       const o = { account: acc, role, view: keep ? this.state.view : HOME_OF[role] };
       // students: use the grade and exams saved on the account, or ask for them once
       if (acc && acc.role === 'student') {

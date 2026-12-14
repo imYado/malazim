@@ -17,6 +17,8 @@ export default handler(async (req, res, b) => {
   if (req.method === 'POST') {
     const role = isRole(b.role) ? b.role : 'student';
     const err = fieldsError(b, true, role); if (err) return send(res, 400, { error: err });
+    const ph = normPhone(b.phone);
+    if ((await sql`select 1 from users where phone = ${ph}`).length || (await sql`select 1 from reserved_phones where phone = ${ph} and until > now()`).length) return send(res, 409, { error: 'An account already uses this phone number.' });
     const rows = await sql`insert into users (id, first_name, last_name, username, phone, email, role, pw, created_by) values (${newId()}, ${normName(b.firstName)}, ${normName(b.lastName)}, ${normUser(b.username)}, ${normPhone(b.phone)}, ${normEmail(b.email) || null}, ${role}, ${hashPassword(b.password)}, ${me.username}) returning *`;
     return send(res, 201, { user: publicUser(rows[0]) });
   }

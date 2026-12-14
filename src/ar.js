@@ -333,6 +333,17 @@ const D = {
   'e.g. New IGCSE Physics course is live!': 'مثلًا: دورة فيزياء IGCSE الجديدة متاحة الآن!', 'Send news': 'أرسل الخبر', 'No news sent yet.': 'لم تُرسل أي أخبار بعد.',
   'Welcome to Malazim! More IGCSE and IAL courses are coming in January.': 'أهلًا بك في ملازم! دورات IGCSE و IAL جديدة قادمة في كانون الثاني.',
   'Admin access': 'وصول الإدارة', 'Admin access to every course': 'وصول الإدارة لكل الدورات', 'Use the site as': 'استخدم الموقع كـ',
+  // ---------- account page, password reset ----------
+  'Your account': 'حسابك', 'Log in to see your account.': 'سجّل الدخول لترى حسابك.', 'Your details': 'معلوماتك', 'Add picture': 'أضف صورة', 'Remove picture': 'احذف الصورة',
+  'Saved.': 'تم الحفظ.', 'Saved. Your old number stays reserved for you for 60 days.': 'تم الحفظ. يبقى رقمك القديم محجوزًا لك لمدة 60 يومًا.',
+  'Delete account': 'حذف الحساب', 'Delete your account?': 'حذف حسابك؟', 'Log in again within 60 days to get it back. After that it is deleted for good.': 'سجّل الدخول خلال 60 يومًا لاسترجاعه. بعدها يُحذف نهائيًا.',
+  'Your password is wrong.': 'كلمة المرور غير صحيحة.', 'You are the only admin. Make another admin first.': 'أنت المسؤول الوحيد. أضف مسؤولًا آخر أولًا.',
+  "We'll text a code to the phone number on your account.": 'سنرسل رمزًا برسالة نصية إلى رقم الهاتف المسجّل في حسابك.', 'Send code': 'أرسل الرمز', 'Send a new code': 'أرسل رمزًا جديدًا',
+  'Offline copy: there is no phone here, so your code is shown below.': 'نسخة بلا إنترنت: لا يوجد هاتف هنا، لذا يظهر رمزك في الأسفل.', 'If this number has an account, we texted it a 6-digit code.': 'إذا كان لهذا الرقم حساب، أرسلنا إليه رمزًا من 6 أرقام.',
+  'Your code': 'رمزك', 'Code': 'الرمز', 'Password changed. You are logged in.': 'تم تغيير كلمة المرور. أنت مسجّل الدخول الآن.', 'Welcome back! Your account is active again.': 'أهلًا بعودتك! حسابك مفعّل من جديد.',
+  'Wrong code. Check the text message and try again.': 'الرمز غير صحيح. تحقّق من الرسالة وحاول مجددًا.', 'That code has expired. Ask for a new one.': 'انتهت صلاحية الرمز. اطلب رمزًا جديدًا.',
+  'Too many codes. Please wait an hour and try again.': 'طلبت رموزًا كثيرة. انتظر ساعة وحاول مجددًا.', 'Text messages are not set up yet. Please contact the academy to reset your password.': 'الرسائل النصية غير مفعّلة بعد. تواصل مع الأكاديمية لإعادة تعيين كلمة المرور.',
+  'That account no longer exists.': 'هذا الحساب لم يعد موجودًا.',
 };
 
 const MON = { Jan: 'كانون الثاني', Feb: 'شباط', Mar: 'آذار', Apr: 'نيسان', May: 'أيار', Jun: 'حزيران', Jul: 'تموز', Aug: 'آب', Sep: 'أيلول', Oct: 'تشرين الأول', Nov: 'تشرين الثاني', Dec: 'كانون الأول' };
