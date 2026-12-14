@@ -530,7 +530,7 @@ html.no-scroll .sec,html.no-scroll .main{transform:none!important;animation:none
 .hv-teacher img{position:absolute;inset:0;display:block;height:100%;width:100%;filter:drop-shadow(0 14px 18px rgba(8,14,28,.45));-webkit-user-drag:none;user-select:none}
 .hv-teacher-hit{position:absolute;left:28%;width:36%;top:4%;height:94%;pointer-events:auto;cursor:pointer;background:none;border:0;border-radius:40%;-webkit-tap-highlight-color:transparent}
 .hv-teacher-hit:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.hv-teacher.hop{animation:t-hop .38s ease-out}
-@keyframes t-hop{0%{transform:none}40%{transform:translateY(-6%) scale(1.03)}100%{transform:none}}
+.hv-teacher.hop{animation:t-hop .62s cubic-bezier(.3,.7,.4,1)}
+@keyframes t-hop{0%{transform:none}15%{transform:scale(1.06,.9)}45%{transform:translateY(-11%) scale(.96,1.05)}70%{transform:translateY(0) scale(1.07,.9)}85%{transform:scale(.98,1.03)}100%{transform:none}}
 html[dir=rtl] .hv-teacher img{transform:scaleX(-1)}
 html[dir=rtl] .hv-teacher-hit{left:auto;right:28%}
