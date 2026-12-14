@@ -682,7 +682,8 @@ html{background:var(--bg);touch-action:manipulation;-webkit-text-size-adjust:100
 .wordmark .wm-dark,.wordmark .wm-face{display:none}
 html.dark .wordmark .wm-light{display:none}
 html.dark .wordmark .wm-dark{display:block}
-@media (max-width:480px){.wordmark .wm-light,html.dark .wordmark .wm-dark{display:none}.wordmark .wm-face{display:block;height:34px}}
+.brandbtn{flex-shrink:0;min-width:0}
+@media (max-width:480px){.brandbtn{flex-shrink:1}.wordmark{min-width:0}.wordmark img{height:auto;max-height:26px;max-width:100%;object-fit:contain;object-position:left center}}
 /* iPhone notch / Dynamic Island / home bar: keep tappable things out of the system areas */
 .hdr{padding-top:env(safe-area-inset-top)}
 .hdr .wrap{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}

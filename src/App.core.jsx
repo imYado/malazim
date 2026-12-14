@@ -497,7 +497,7 @@ export default class App extends Core {
   {/* HEADER */}
   <header className="hdr">
     <div className="wrap" style={S(`height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px`)}>
-      <button type="button" onClick={goHome} style={S(`display: flex; align-items: center; gap: 9px; flex-shrink: 0; height: 40px`)}>
+      <button type="button" className="brandbtn" onClick={goHome} style={S(`display: flex; align-items: center; gap: 9px; height: 40px`)}>
         <Wordmark />
       </button>
       <nav className="dnav" style={S(`display: flex; gap: 2px; min-width: 0`)}>
