@@ -129,6 +129,7 @@ export function Modals({ app }) {
     };
     body = (
       <>
+        <img src="icons/activate-code.svg" alt="" className="modal-ic" />
         <h3 className="h2">Activate your course</h3>
         <p className="muted" style={{ fontSize: 14 }}>Bought a card at the academy or from one of our agents? Type the code to unlock the course straight away.</p>
         <input className="inp mono" aria-label="Activation code" placeholder="e.g. P1-2027-DEMO" value={s.codeDraft || ''} onChange={(e) => set({ codeDraft: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') go(); }} style={{ textTransform: 'uppercase', letterSpacing: '.08em' }} />
@@ -213,6 +214,8 @@ export function FeaturesFaq({ app, page }) {
 
 /* ---------------- Course thumbnails ---------------- */
 // Own image: public/courses/<course id>.jpg (e.g. p1.jpg, ma10.jpg). Missing images show a subject-coloured cover.
+export const SUBJECT_ICON = { Maths: 'icons/maths.svg', Biology: 'icons/biology.svg', Chemistry: 'icons/chemistry.svg', Physics: 'icons/physics.svg', Business: 'icons/business.svg', Economics: 'icons/economics.svg' };
+export const subjIcon = (sub) => SUBJECT_ICON[sub] || 'icons/video-lesson.svg';
 const SUBJECT_BG = { Maths: '#1B3F6E,#23508A', Biology: '#1F5D57,#2A6E67', Chemistry: '#2C3F78,#3A4E8C', Physics: '#16223A,#2F4A72', Business: '#A9470C,#C8550F', Economics: '#7A3B1D,#8E4A28' };
 export function CourseThumb({ c }) {
   const [broken, setBroken] = useState(false);
@@ -222,7 +225,7 @@ export function CourseThumb({ c }) {
         <>
           <span className="cthumb-sub">{c.subject}</span>
           <span className="cthumb-code">{c.short.split(' ')[0]}</span>
-          {c.soon ? null : <span className="cthumb-t"><TeacherPhoto name={c.teacher} size="40px" /></span>}
+          <img className="cthumb-ic" src={c.soon ? 'icons/coming-soon.svg' : subjIcon(c.subject)} alt="" />
         </>
       ) : <img src={'courses/' + c.id + '.jpg'} alt="" onError={() => setBroken(true)} />}
     </div>

@@ -8,6 +8,7 @@ import { setLang, getLang } from './i18n.js';
 import { AuthButton, AccountsAdmin } from './auth.jsx';
 import { NoteBell, NewsAdmin } from './notes.jsx';
 import { AccountPage } from './account-page.jsx';
+import { AuthPage } from './auth.jsx';
 import { unread } from './people.jsx';
 import { saveProfile } from './accounts.js';
 import { BrandMark, Wordmark } from './brand.jsx';
@@ -550,10 +551,10 @@ export default class App extends Core {
     <section className="sec intro offer">
       <h2 className="h2">What you get.</h2>
       <ul className="offer-grid">
-        <li><span className="offer-i" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="24" rx="4" /><path d="M21 17l8 5-8 5z" className="o-acc" /><path d="M16 40h16" /></svg></span><h3 className="h3">Video lessons</h3><p className="muted">They pause so you solve in your book.</p></li>
-        <li><span className="offer-i" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 12c-4-3-10-4-16-3v27c6-1 12 0 16 3 4-3 10-4 16-3V9c-6-1-12 0-16 3z" /><path d="M24 12v27" /><path d="M30 9v12l3-2 3 2V9" className="o-acc" /></svg></span><h3 className="h3">Printed Study Guide</h3><p className="muted">Pick it up or get it delivered.</p></li>
-        <li><span className="offer-i" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="10" y="6" width="28" height="36" rx="4" /><path d="M16 16h16M16 23h10" /><path d="M17 32l4 4 9-9" className="o-acc" /></svg></span><h3 className="h3">Marked by your teacher</h3><p className="muted">Homework and exams, with feedback.</p></li>
-        <li><span className="offer-i" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="26" r="15" /><path d="M24 26v-8" className="o-acc" /><path d="M24 26l6 4M20 6h8M24 6v5" /></svg></span><h3 className="h3">Timed exams</h3><p className="muted">Online, and in person if you like.</p></li>
+        <li><img className="offer-img" src="icons/video-lesson.svg" alt="" /><h3 className="h3">Video lessons</h3><p className="muted">They pause so you solve in your book.</p></li>
+        <li><img className="offer-img" src="icons/printed-study-guide.svg" alt="" /><h3 className="h3">Printed Study Guide</h3><p className="muted">Pick it up or get it delivered.</p></li>
+        <li><img className="offer-img" src="icons/teacher-feedback.svg" alt="" /><h3 className="h3">Marked by your teacher</h3><p className="muted">Homework and exams, with feedback.</p></li>
+        <li><img className="offer-img" src="icons/timed-exam.svg" alt="" /><h3 className="h3">Timed exams</h3><p className="muted">Online, and in person if you like.</p></li>
       </ul>
     </section>
 
@@ -571,6 +572,7 @@ export default class App extends Core {
     </section>
 
     <section className="sec band intro intro-cta">
+      <img src="icons/free-lesson.svg" alt="" className="cta-ic" />
       <h2 className="h1">Try a free lesson.</h2>
       <p className="lead muted">No account needed.</p>
       <div className="row" style={S(`justify-content: center; gap: 12px`)}>
@@ -1034,7 +1036,7 @@ export default class App extends Core {
     <section className="sec" style={S(`padding-top: 36px`)}>
       <div className="row between"><div className="stack" style={S(`gap: 6px`)}><h1 className="h1" style={S(`font-size: 40px`)}>Hi, Demo Student.</h1></div><div className="row"><button type="button" className="btn btn-g" onClick={() => this.setState({ modal: 'tutor', tutorMsg: '' })}>Book private session</button><button type="button" className="btn btn-w" onClick={goTools}>Study tools</button></div></div>
       {(myEmpty) ? <>
-        <div className="card pad stack" style={S(`gap: 12px; align-items: flex-start`)}><h3 className="h3">You don't own any courses yet.</h3><p className="muted">Start with the free P1 lesson, or find the course you need.</p><div className="row"><button type="button" className="btn btn-p" onClick={goCourses}>Find your course</button><button type="button" className="btn btn-g" onClick={openFree}>Try a free lesson</button></div></div>
+        <div className="stack" style={S(`gap: 12px; align-items: flex-start`)}><img src="icons/my-courses.svg" alt="" className="card-ic" style={S(`width: 120px`)} /><h3 className="h3">You don't own any courses yet.</h3><p className="muted">Start with the free P1 lesson, or find the course you need.</p><div className="row"><button type="button" className="btn btn-p" onClick={goCourses}>Find your course</button><button type="button" className="btn btn-g" onClick={openFree}>Try a free lesson</button></div></div>
       </> : null}
       {(myHas) ? <>
         {(live) ? <><div className="card row between" style={S(`padding: 14px 18px; background: #16223A; color: #ffffff; border: 0`)}><span style={S(`font-size: 14px`)}><b style={S(`font-weight: 500`)}>Live revision · Integration</b> · Thursday 19:00 with Omar Khalil</span><span className="chip" style={S(`background: rgba(255,255,255,0.16); color: #ffffff`)}>Scheduled</span></div></> : null}
@@ -1229,6 +1231,7 @@ export default class App extends Core {
 
   {this.state.view === 'class' ? <ClassSpace app={this} /> : null}
   {this.state.view === 'account' ? <AccountPage app={this} /> : null}
+  {this.state.view === 'login' || this.state.view === 'signup' ? <AuthPage mode={this.state.view} /> : null}
 
   <footer className="ftr">
     <div className="row between" style={S(`gap: 16px`)}>

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { saveAccount, saveAvatar, deactivate, logOut, ROLES } from './accounts.js';
 import { UserAvatar, fullName, shrinkImage } from './people.jsx';
-import { AuthModal, useAccount } from './auth.jsx';
+import { AuthModal, useAccount, goLogin } from './auth.jsx';
 import { getTheme, setTheme } from './theme.js';
 
 /* ---------------- Account page ----------------
@@ -27,7 +27,7 @@ export function AccountPage({ app }) {
         <div className="card pad stack" style={{ gap: 12, alignItems: 'flex-start', maxWidth: 520 }}>
           <h1 className="h2">Your account</h1>
           <p className="muted">Log in to see your account.</p>
-          <button type="button" className="btn btn-p" onClick={() => setModal('login')}>Log in</button>
+          <button type="button" className="btn btn-p" onClick={() => goLogin('login')}>Log in</button>
         </div>
         {modal ? createPortal(<AuthModal mode={modal} onClose={() => setModal(null)} />, document.body) : null}
       </section>

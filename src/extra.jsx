@@ -337,7 +337,7 @@ export class CoursePlayer extends React.Component {
                 {s.cueChecked && (() => {
                   const ok = parts(ac, s.cuePick).every(Boolean);
                   const msg = ok ? 'Correct.' : qType(ac) === 'mc' ? `Not quite. The answer is ${L[ac.correct]}.` : 'Not quite. The right answers are shown.';
-                  return <div style={{ background: '#F1F6FC', borderRadius: 12, padding: 14, fontSize: 14, lineHeight: 1.55 }}><b style={{ fontWeight: 500 }}>{msg}</b> {ac.expl}</div>;
+                  return <div className="verdict"><img src={ok ? 'icons/answer-correct.svg' : 'icons/answer-incorrect.svg'} alt="" /><span><b style={{ fontWeight: 500 }}>{msg}</b> {ac.expl}</span></div>;
                 })()}
                 <div className="row">
                   <button type="button" className="btn btn-d" disabled={!isAnswered(ac, s.cuePick) || s.cueChecked} onClick={() => set({ cueChecked: true })}>Check answer</button>

@@ -70,8 +70,12 @@ export function NewAccountFields({ f, set, show, setShow, byAdmin, role }) {
 
 const EMPTY = { firstName: '', lastName: '', username: '', phone: '', email: '', password: '' };
 
-export function AuthModal({ mode: startMode, onClose }) {
-  const [mode, setMode] = useState(startMode || 'login');
+export function AuthModal(props) { return <AuthForm {...props} />; }
+
+export function AuthForm({ mode: startMode, onClose, page, onMode }) {
+  const [mode, setModeRaw] = useState(startMode || 'login');
+  const setMode = (m) => { setModeRaw(m); if (onMode) onMode(m); };
+  useEffect(() => { if (startMode && startMode !== mode) setModeRaw(startMode); }, [startMode]);
   const [id, setId] = useState('');
   const [f, setF] = useState(EMPTY);
   const [pw, setPw] = useState('');
@@ -80,7 +84,7 @@ export function AuthModal({ mode: startMode, onClose }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // [text, ok]
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e) => { if (e.key === 'Escape' && !page) onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -120,10 +124,8 @@ export function AuthModal({ mode: startMode, onClose }) {
   const titles = { login: 'Log in', signup: 'Create your account', forgot: 'Forgot your password?', change: 'Change password' };
   const newPw = mode === 'signup' || mode === 'change' || mode === 'forgot';
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="card" style={{ maxWidth: 440, width: '100%', padding: 26, display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', maxHeight: 'calc(100vh - 32px)', overflowY: 'auto' }}>
-        <button type="button" aria-label="Close" onClick={onClose} className="xbtn">×</button>
-        <h3 className="h2" id="auth-title">{titles[mode]}</h3>
+    <Wrap page={page} onClose={onClose}>
+        {page ? <h1 className="h1 authh" id="auth-title">{titles[mode]}</h1> : <h3 className="h2" id="auth-title">{titles[mode]}</h3>}
         {(mode === 'login' || mode === 'signup') ? (
           <div className="seg" role="tablist" aria-label="Account">
             <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'on' : ''} onClick={to('login')}>Log in</button>
@@ -176,15 +178,45 @@ export function AuthModal({ mode: startMode, onClose }) {
             {mode === 'login' ? <button type="button" className="linkbtn" onClick={to('forgot')}>Forgot your password?</button> : null}
           </form>
         )}
+    </Wrap>
+  );
+}
+
+// The form sits in a popup (change password) or straight on the page (log in, sign up, forgot password).
+function Wrap({ page, onClose, children }) {
+  if (page) return <div className="authform stack" style={{ gap: 14 }}>{children}</div>;
+  return (
+    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="card" style={{ maxWidth: 440, width: '100%', padding: 26, display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', maxHeight: 'calc(100vh - 32px)', overflowY: 'auto' }}>
+        <button type="button" aria-label="Close" onClick={onClose} className="xbtn">×</button>
+        {children}
       </div>
     </div>
+  );
+}
+
+// Log in / sign up page (#/login, #/signup): the mascot icon beside the form, nothing boxed.
+export const goLogin = (mode = 'login') => {
+  try { if (!/^#\/(login|signup)/.test(window.location.hash)) sessionStorage.setItem('malazim-back', window.location.hash || '#/home'); } catch (e) { /* ignore */ }
+  window.location.hash = '#/' + mode;
+};
+export function AuthPage({ mode }) {
+  const [m, setM] = useState(mode);
+  useEffect(() => { setM(mode); }, [mode]);
+  const onMode = (x) => { setM(x); if (x === 'login' || x === 'signup') window.history.replaceState(null, '', '#/' + x); };
+  const icon = m === 'signup' ? 'icons/sign-up.svg' : 'icons/log-in.svg';
+  const back = () => { let h = '#/home'; try { h = sessionStorage.getItem('malazim-back') || h; } catch (e) { /* ignore */ } window.location.hash = h; };
+  return (
+    <section className="sec authpage">
+      <div className="authart" aria-hidden="true"><img src={icon} alt="" /></div>
+      <AuthForm page mode={mode} onMode={onMode} onClose={back} />
+    </section>
   );
 }
 
 
 export function AuthButton() {
   const acc = useAccount();
-  const [open, setOpen] = useState(null);
   return (
     <>
       {acc ? (
@@ -192,12 +224,10 @@ export function AuthButton() {
           <UserAvatar p={acc} size={24} /><bdi className="hide-txt" dir="ltr" data-noi18n>@{acc.username}</bdi>
         </button>
       ) : (
-        <button type="button" className="btn btn-sm btn-p" onClick={() => setOpen('login')} aria-label="Log in">
+        <button type="button" className="btn btn-sm btn-p" onClick={() => goLogin('login')} aria-label="Log in">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg><span className="hide-txt">Log in</span>
         </button>
       )}
-      {/* portal: the sticky header's backdrop-filter would otherwise trap the fixed modal inside it */}
-      {open ? createPortal(<AuthModal mode={open} onClose={() => setOpen(null)} />, document.body) : null}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { TeacherPhoto, TEACHERS, CourseThumb, Icon } from './home.jsx';
+import { TeacherPhoto, TEACHERS, CourseThumb, Icon, subjIcon } from './home.jsx';
 import { lessonsFor } from './extra.jsx';
 
 /* ---------------- Curricula, exams and grades ----------------
@@ -255,7 +255,7 @@ export function CoursesPage({ app }) {
         {subjects.length ? (
           <div className="subj" role="tablist" aria-label="Subject">
             <button type="button" role="tab" className={!cf.subject ? 'on' : ''} onClick={() => setCf({ subject: null })}><b>All subjects</b><span>{`${pool.length} collection${pool.length === 1 ? '' : 's'}`}</span></button>
-            {subjects.map((sub) => { const n = pool.filter((c) => c.subject === sub).length; return <button key={sub} type="button" role="tab" className={cf.subject === sub ? 'on' : ''} onClick={() => setCf({ subject: sub })}><b>{sub}</b><span>{`${n} collection${n === 1 ? '' : 's'}`}</span></button>; })}
+            {subjects.map((sub) => { const n = pool.filter((c) => c.subject === sub).length; return <button key={sub} type="button" role="tab" className={cf.subject === sub ? 'on' : ''} onClick={() => setCf({ subject: sub })}><img src={subjIcon(sub)} alt="" className="subj-ic" /><b>{sub}</b><span>{`${n} collection${n === 1 ? '' : 's'}`}</span></button>; })}
           </div>
         ) : null}
         {shown.length ? <div className="g3">{shown.map((c) => <CollectionCard key={c.id} app={app} c={c} />)}</div>
@@ -268,6 +268,7 @@ export function CoursesPage({ app }) {
         <div className="g3">
           {bundles.map((b) => (
             <button key={b.id} type="button" className="card ccard" onClick={() => set({ view: 'bundle', bid: b.id })}>
+              <img src="icons/bundle-savings.svg" alt="" className="card-ic" />
               <span className="eyebrow">{b.tag}</span>
               <h3 className="h3">{b.title}</h3>
               <p className="muted" style={{ fontSize: 14, flex: 1 }}>{b.units.map((u) => (courses.find((c) => c.id === u) || {}).short).join(' + ')}</p>

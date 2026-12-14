@@ -21,13 +21,14 @@ function guard(o, acc) {
   let role = o.role || 'student'; let view = o.view;
   if (['teacher', 'follow', 'admin'].includes(view) && !(['admin', 'teacher'].includes(view) && role === 'admin')) { if (allowed(acc, view)) role = view; else { role = baseRole(acc); view = HOME_OF[role]; } }
   if (!allowed(acc, role)) { role = baseRole(acc); view = HOME_OF[role]; }
+  if (acc && (view === 'login' || view === 'signup')) view = HOME_OF[role];
   return { view, role };
 }
 
 const SAVE_KEY = 'academy-demo-v1';
 const SAVED = ['role', 'owned', 'until', 'expired', 'ip', 'hw', 'exStatus', 'a1', 'a2', 'a3', 'a4', 'mk', 'exFb', 'book', 'staff', 't', 'qDone', 'bms',
   'tasks', 'fu', 'live', 'liveReq', 'helpSent', 'helpText', 'purchases', 'bp', 'sitting', 'arabic', 'parent', 'nh', 'nhPosted', 'lastPaid', 'pos', 'cues', 'cueDone', 'lessonSel', 'posts', 'exams', 'qwork', 'watched', 'profile', 'cf', 'tutor', 'usedCodes', 'noteSeen', 'adminNews', 'people', 'stuState', 'seenItems'];
-const VIEWS = ['home', 'year', 'sections', 'courses', 'course', 'bundle', 'lesson', 'checkout', 'paid', 'bundles', 'my', 'tools', 'teacher', 'follow', 'admin', 'class', 'faq', 'tutor', 'mycourses', 'account'];
+const VIEWS = ['home', 'year', 'sections', 'courses', 'course', 'bundle', 'lesson', 'checkout', 'paid', 'bundles', 'my', 'tools', 'teacher', 'follow', 'admin', 'class', 'faq', 'tutor', 'mycourses', 'account', 'login', 'signup'];
 
 function fromHash() {
   const [view, param, tab] = window.location.hash.replace(/^#\/?/, '').split('/');
@@ -76,8 +77,10 @@ class Site extends App {
     this.onPop = () => { const h = fromHash(); this.setState(Object.assign(h, guard(Object.assign({ role: this.state.role }, h), this.state.account)), () => { const t = toHash(this.state); if (window.location.hash !== t) window.history.replaceState(null, '', t); }); };
     this.unsub = subscribe((acc) => {
       const role = baseRole(acc);
-      const keep = (acc && this.state.view === 'account') || (role === 'student' && !['teacher', 'follow', 'admin'].includes(this.state.view)) || (role === 'admin' && this.state.view !== 'follow');
-      const o = { account: acc, role, view: keep ? this.state.view : HOME_OF[role] };
+      const fromLogin = ['login', 'signup'].includes(this.state.view);
+      let backTo = null; if (fromLogin && acc) { try { const h = (sessionStorage.getItem('malazim-back') || '').replace(/^#\/?/, '').split('/')[0]; if (VIEWS.includes(h) && !['login', 'signup'].includes(h)) backTo = h; } catch (e) { /* ignore */ } }
+      const keep = (!fromLogin || !acc) && ((acc && this.state.view === 'account') || (role === 'student' && !['teacher', 'follow', 'admin'].includes(this.state.view)) || (role === 'admin' && this.state.view !== 'follow'));
+      const o = { account: acc, role, view: keep ? this.state.view : backTo && (role === 'admin' || (role === 'student' && !['teacher', 'follow', 'admin'].includes(backTo))) ? backTo : HOME_OF[role] };
       // students: use the grade and exams saved on the account, or ask for them once
       if (acc && acc.role === 'student') {
         if (acc.profile) { o.profile = Object.assign({}, acc.profile, { exams: (acc.profile.exams || []).filter((e) => ALL_EXAMS.includes(e)) }); acc.profile = o.profile; if (!this.state.cf) o.cf = { exams: acc.profile.exams, grade: acc.profile.grade || 'all', subject: null }; }
