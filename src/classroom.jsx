@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { UserAvatar, fullName, personOf, meU, slug, rememberMe, classPosts, seedPosts, ago, MENTION_RE } from './people.jsx';
 import { all } from './accounts.js';
 import { QuestionView, QuestionEditor, newQuestion, validate, tidy, grade, ptsOf, isAnswered, keyAnswer, qLabel, qType, QTYPES } from './questions.jsx';
 
@@ -64,7 +65,7 @@ export function ClassSpace({ app }) {
   const all = app.data().courses;
   const teacher = s.role === 'teacher';
   const teamIds = teacher ? ['p1', 'p3'] : Object.keys(s.owned);
-  const me = teacher ? { who: teacherName(app), role: 'teacher' } : { who: studentName(app), role: 'student' };
+  const me = teacher ? { who: teacherName(app), role: 'teacher', u: meU(app) } : { who: studentName(app), role: 'student', u: meU(app) };
   const ME_STUDENT = studentName(app);
   if (!teamIds.length) {
     return (
@@ -88,22 +89,22 @@ export function ClassSpace({ app }) {
       <div className="teams">
         <div className="rail" role="tablist" aria-label="Courses">
           {teamIds.map((id) => { const x = all.find((y) => y.id === id); return (
-            <button key={id} type="button" role="tab" className={id === cid ? 'on' : ''} onClick={() => set({ classCid: id, workOpen: null })}>
+            <button key={id} type="button" role="tab" className={id === cid ? 'on' : ''} onClick={() => set({ classCid: id, workOpen: null, postOpen: null })}>
               <span className="avatar">{x.short.slice(0, 3)}</span><span className="stack" style={{ gap: 1, minWidth: 0 }}><span style={{ fontWeight: 500, fontSize: 14, whiteSpace: 'nowrap' }}>{x.title}</span><span className="muted" style={{ fontSize: 12 }}>{x.teacher}</span></span>
             </button>); })}
         </div>
         <div className="stack" style={{ gap: 16, minWidth: 0 }}>
           <div className="card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div className="row between"><div className="stack" style={{ gap: 2 }}><h2 className="h3" style={{ fontSize: 22 }}>{c.title}</h2><span className="muted" style={{ fontSize: 13 }}>{c.code} · {c.teacher}</span></div>{!teacher && <button type="button" className="btn btn-sm btn-w" onClick={() => set({ view: 'course', cid, ctab: 'lessons' })}>Open lessons</button>}</div>
-            <div className="seg" role="tablist" aria-label="Class">{tabs.map(([k, l, n]) => <button key={k} type="button" role="tab" className={tab === k ? 'on' : ''} onClick={() => set({ classTab: k, workOpen: null, classMsg: '' })}>{l}{n ? <span className="tabn">{n}</span> : null}</button>)}</div>
+            <div className="seg" role="tablist" aria-label="Class">{tabs.map(([k, l, n]) => <button key={k} type="button" role="tab" className={tab === k ? 'on' : ''} onClick={() => set({ classTab: k, workOpen: null, classMsg: '', postOpen: null })}>{l}{n ? <span className="tabn">{n}</span> : null}</button>)}</div>
           </div>
           {tab === 'posts' && <Board app={app} cid={cid} c={c} me={me} teacher={teacher} />}
           {tab === 'homework' && <WorkTab app={app} cid={cid} me={me} teacher={teacher} kind="homework" work={work} />}
           {tab === 'exams' && <WorkTab app={app} cid={cid} me={me} teacher={teacher} kind="exam" work={work} />}
           {tab === 'members' && (
             <div className="card list">
-              {[[c.teacher, 'teacher', 'Teacher'], ['Follow-up team', 'staff', 'Support']].concat(memberStudents(app).map((n) => [n, 'student', 'Student'])).map(([n, r, l]) => (
-                <div key={n} className="li"><div className="row" style={{ gap: 12 }}><Avatar n={n} role={r} /><span style={{ fontWeight: 500 }}>{n}</span></div><span className={r === 'teacher' ? 'chip a' : 'chip'}>{l}</span></div>
+              {[[slug(c.teacher), 'teacher', 'Teacher'], ['', 'staff', 'Support']].concat(memberStudents(app).map((n) => [slug(n), 'student', 'Student'])).map(([u, r, l]) => (
+                <div key={u + r} className="li"><div className="row" style={{ gap: 12 }}>{u ? <UserAvatar p={personOf(app, u)} size={36} /> : <span className="avatar">FT</span>}<span className="stack" style={{ gap: 0 }}><span data-noi18n={u ? '' : undefined} style={{ fontWeight: 500 }}>{u ? fullName(personOf(app, u)) : 'Follow-up team'}</span>{u ? <bdi dir="ltr" data-noi18n className="muted" style={{ fontSize: 12.5 }}>@{u}</bdi> : null}</span></div><span className={r === 'teacher' ? 'chip a' : 'chip'}>{l}</span></div>
               ))}
             </div>
           )}
@@ -113,13 +114,63 @@ export function ClassSpace({ app }) {
   );
 }
 
-/* ---------------- Board: announcements, comments, polls ---------------- */
-function seedPosts(cid, c) {
-  return [
-    { id: 'w-' + cid, who: c.teacher, role: 'teacher', time: 'Pinned', kind: 'Announcement', text: `Welcome to ${c.short}. Announcements, homework and exams for this course will appear here.`, replies: [] },
-    { id: 'poll-' + cid, who: c.teacher, role: 'teacher', time: '2 days ago', text: 'When should we hold the live revision session?', replies: [{ who: 'Sample student A', role: 'student', time: '1 day ago', text: 'Saturday works best for me.' }],
-      poll: { opts: ['Saturday 5 pm', 'Sunday 5 pm', 'Monday 7 pm'], votes: { 'Sample student A': 0, 'Sample student B': 1, 'Ali H.': 0, 'Sara M.': 2 } } }
-  ];
+/* ---------------- Board: announcements, posts, comments, polls ----------------
+   The board lists posts. Opening one shows it on top with its comments underneath.
+   Everyone can like posts and comments, reply to a comment and @mention people.
+   You can edit or delete what you wrote; the teacher can also remove anyone's post or comment. */
+const Heart = ({ on }) => <svg width="17" height="17" viewBox="0 0 24 24" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 4.5 6.6 4.5c2.1 0 3.4 1.2 4.4 2.6 1-1.4 2.3-2.6 4.4-2.6 3.6 0 5.4 3.7 3.8 6.9C19 15.6 12 20 12 20z" /></svg>;
+const Bubble = () => <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>;
+const nLikes = (x) => Object.keys(x.likes || {}).length;
+
+// Text with @mentions highlighted.
+function RichText({ text, known }) {
+  const parts = String(text || '').split(MENTION_RE);
+  return <span data-noi18n dir="auto" style={{ unicodeBidi: 'plaintext' }}>{parts.map((t, i) => (i % 2 === 1 && known(t.slice(1).toLowerCase()) ? <bdi key={i} className="mention" dir="ltr">{t}</bdi> : t))}</span>;
+}
+
+// A text box that suggests people when you type @.
+function MentionBox({ value, onChange, onSubmit, people, placeholder, label, multiline, autoFocus, inputRef }) {
+  const [pick, setPick] = useState(0);
+  const [caret, setCaret] = useState(null);
+  const ref = useRef(null);
+  const el = inputRef || ref;
+  useEffect(() => { if (!multiline && !value && el.current) el.current.style.height = ''; }, [value]);
+  const before = value.slice(0, caret == null ? value.length : caret);
+  const m = before.match(/(^|\s)@([a-z0-9_.]*)$/i);
+  const q = m ? m[2].toLowerCase() : null;
+  const list = q == null ? [] : people.filter((p) => p.username.startsWith(q) || fullName(p).toLowerCase().split(' ').some((w) => w.startsWith(q))).slice(0, 5);
+  const choose = (p) => {
+    const start = before.length - q.length - 1;
+    const next = value.slice(0, start) + '@' + p.username + ' ' + value.slice(before.length);
+    onChange(next); setPick(0);
+    const pos = start + p.username.length + 2;
+    setCaret(pos);
+    setTimeout(() => { if (el.current) { el.current.focus(); el.current.setSelectionRange(pos, pos); } }, 0);
+  };
+  const onKey = (e) => {
+    if (list.length) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setPick((pick + 1) % list.length); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); setPick((pick + list.length - 1) % list.length); return; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); choose(list[Math.min(pick, list.length - 1)]); return; }
+      if (e.key === 'Escape') { setCaret(0); return; }
+    }
+    if (e.key === 'Enter' && !e.shiftKey && onSubmit && !multiline) { e.preventDefault(); onSubmit(); }
+  };
+  const props = { ref: el, className: 'inp', 'aria-label': label, placeholder, value, autoFocus, onKeyDown: onKey, onChange: (e) => { onChange(e.target.value); setCaret(e.target.selectionStart); setPick(0); if (!multiline) { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight + 2, 160) + 'px'; } }, onSelect: (e) => setCaret(e.target.selectionStart), onBlur: () => setTimeout(() => setCaret(0), 150) };
+  return (
+    <span className="mbox">
+      {multiline ? <textarea {...props} style={{ minHeight: 80 }} /> : <textarea {...props} rows={1} className="inp mline" />}
+      {list.length ? (
+        <span className="msug" role="listbox" aria-label="Mention someone">
+          {list.map((p, i) => (
+            <button key={p.username} type="button" role="option" aria-selected={i === pick} className={i === pick ? 'on' : ''} onMouseDown={(e) => { e.preventDefault(); choose(p); }}>
+              <UserAvatar p={p} size={26} /><span className="stack" style={{ gap: 0, minWidth: 0, textAlign: 'start' }}><span data-noi18n style={{ fontWeight: 500, fontSize: 14 }}>{fullName(p)}</span><bdi dir="ltr" data-noi18n className="muted" style={{ fontSize: 12 }}>@{p.username}</bdi></span>
+            </button>
+          ))}
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 function Board({ app, cid, c, me, teacher }) {
@@ -128,25 +179,195 @@ function Board({ app, cid, c, me, teacher }) {
   const [pollOn, setPollOn] = useState(false);
   const [opts, setOpts] = useState(['', '']);
   const [err, setErr] = useState('');
-  const posts = s.posts[cid] || seedPosts(cid, c);
-  const save = (list) => set({ posts: Object.assign({}, s.posts, { [cid]: list }) });
+  const [edit, setEdit] = useState(null); // { id, text }
+  const [ask, setAsk] = useState(null); // id waiting for "delete?" confirmation
+  const [draft, setDraft] = useState('');
+  const [replyTo, setReplyTo] = useState(null); // comment id
+  const [likers, setLikers] = useState(null); // id whose likes are listed
+  const boxRef = useRef(null);
+  const posts = classPosts(app, cid);
+  const save = (list, extra) => set(Object.assign({ posts: Object.assign({}, s.posts, { [cid]: list }) }, rememberMe(app), extra || {}));
+  const person = (u) => personOf(app, u);
+  const name = (u) => fullName(person(u));
+  const people = (() => {
+    const us = [slug(c.teacher)].concat(memberStudents(app).map((n) => n.replace(/^@/, '')).map(slug));
+    posts.forEach((p) => { us.push(p.u); p.comments.forEach((x) => us.push(x.u)); });
+    return Array.from(new Set(us.filter(Boolean))).filter((u) => u !== me.u).map(person);
+  })();
+  const known = (u) => u === me.u || people.some((p) => p.username === u);
+  const openId = s.postOpen && s.postOpen.cid === cid ? s.postOpen.id : null;
+  const open = openId != null ? posts.find((p) => String(p.id) === String(openId)) : null;
+  const go = (id) => { set({ postOpen: id == null ? null : { cid, id } }); setEdit(null); setAsk(null); setDraft(''); setReplyTo(null); setLikers(null); window.scrollTo(0, 0); };
+  const upPost = (pid, fn) => save(posts.map((p) => (p.id === pid ? fn(p) : p)));
+  const upComments = (pid, fn) => upPost(pid, (p) => Object.assign({}, p, { comments: fn(p.comments) }));
+  const toggle = (likes) => { const n = Object.assign({}, likes || {}); if (n[me.u]) delete n[me.u]; else n[me.u] = Date.now(); return n; };
+
   const post = () => {
     const txt = (s.postDraft || '').trim();
     if (!txt) { setErr(pollOn ? 'Write the poll question.' : ''); return; }
     const o = opts.map((x) => x.trim()).filter(Boolean);
     if (pollOn && o.length < 2) { setErr('A poll needs at least two options.'); return; }
-    const p = { id: Date.now(), who: me.who, role: me.role, time: 'Just now', text: txt, replies: [] };
+    const p = { id: Date.now(), u: me.u, role: me.role, at: Date.now(), text: txt, likes: {}, comments: [] };
     if (teacher && !pollOn) p.kind = 'Announcement';
     if (pollOn) p.poll = { opts: o, votes: {} };
-    save([p].concat(posts)); set({ postDraft: '' }); setPollOn(false); setOpts(['', '']); setErr('');
+    save([p].concat(posts), { postDraft: '' }); setPollOn(false); setOpts(['', '']); setErr('');
   };
-  const reply = (pid) => { const txt = (s.replyDraft[pid] || '').trim(); if (!txt) return; save(posts.map((p) => p.id === pid ? Object.assign({}, p, { replies: p.replies.concat([{ who: me.who, role: me.role, time: 'Just now', text: txt }]) }) : p)); set({ replyDraft: Object.assign({}, s.replyDraft, { [pid]: '' }) }); };
-  const vote = (pid, i) => save(posts.map((p) => p.id === pid ? Object.assign({}, p, { poll: Object.assign({}, p.poll, { votes: Object.assign({}, p.poll.votes, { [me.who]: i }) }) }) : p));
-  const del = (pid) => save(posts.filter((p) => p.id !== pid));
+  const vote = (pid, i) => upPost(pid, (p) => Object.assign({}, p, { poll: Object.assign({}, p.poll, { votes: Object.assign({}, p.poll.votes, { [me.u]: i }) }) }));
+  const delPost = (pid) => { save(posts.filter((p) => p.id !== pid), openId != null ? { postOpen: null } : {}); setAsk(null); };
+  const saveEdit = (pid, cmid) => {
+    const txt = edit.text.trim(); if (!txt) return;
+    if (cmid == null) upPost(pid, (p) => (p.text === txt ? p : Object.assign({}, p, { text: txt, edited: Date.now() })));
+    else upComments(pid, (list) => list.map((x) => (x.id === cmid && x.text !== txt ? Object.assign({}, x, { text: txt, edited: Date.now() }) : x)));
+    setEdit(null);
+  };
+  const comment = (pid) => {
+    const txt = draft.trim(); if (!txt) return;
+    const cm = { id: 'c' + Date.now().toString(36), u: me.u, role: me.role, at: Date.now(), text: txt, likes: {} };
+    if (replyTo) cm.replyTo = replyTo;
+    upComments(pid, (list) => list.concat([cm])); setDraft(''); setReplyTo(null);
+  };
+  const delComment = (pid, cmid) => { upComments(pid, (list) => list.filter((x) => x.id !== cmid && x.replyTo !== cmid)); setAsk(null); };
+  const startReply = (cm) => {
+    const top = cm.replyTo || cm.id;
+    setReplyTo(top); setEdit(null);
+    if (cm.u !== me.u) setDraft('@' + cm.u + ' ');
+    setTimeout(() => { const el = boxRef.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 0);
+  };
+
+  const Who = ({ u, role, at, edited, kind, pinned, poll, small }) => (
+    <div className="row" style={{ gap: 6, rowGap: 2, minWidth: 0 }}>
+      <bdi data-noi18n style={{ fontWeight: 600, fontSize: small ? 13.5 : 15 }}>{name(u)}</bdi>
+      {role === 'teacher' && <span className="chip a">Teacher</span>}{kind && <span className="chip">{kind}</span>}{poll && <span className="chip o">Poll</span>}
+      <span className="muted" style={{ fontSize: 12.5 }}>{pinned ? 'Pinned' : ago(at)}</span>
+      {edited ? <span className="muted" style={{ fontSize: 12.5 }}>(edited)</span> : null}
+    </div>
+  );
+  const Confirm = ({ yes }) => (
+    <span className="row confirm" style={{ gap: 6 }} role="alert">
+      <span style={{ fontSize: 13.5 }}>Delete this?</span>
+      <button type="button" className="btn btn-sm btn-d" onClick={yes}>Delete</button>
+      <button type="button" className="btn btn-sm btn-g" onClick={() => setAsk(null)}>Cancel</button>
+    </span>
+  );
+  const Editor = ({ onSave }) => (
+    <div className="stack" style={{ gap: 8 }}>
+      <MentionBox value={edit.text} onChange={(t) => setEdit(Object.assign({}, edit, { text: t }))} people={people} label="Edit" multiline autoFocus />
+      <div className="row" style={{ gap: 8 }}><button type="button" className="btn btn-sm btn-p" disabled={!edit.text.trim()} onClick={onSave}>Save</button><button type="button" className="btn btn-sm btn-g" onClick={() => setEdit(null)}>Cancel</button></div>
+    </div>
+  );
+  const LikeBtn = ({ x, onClick, id }) => {
+    const n = nLikes(x); const on = !!(x.likes || {})[me.u];
+    return (
+      <span className="row" style={{ gap: 2 }}>
+        <button type="button" className={'actb' + (on ? ' liked' : '')} aria-pressed={on} aria-label={on ? 'Unlike' : 'Like'} onClick={onClick}><Heart on={on} /><span>{on ? 'Liked' : 'Like'}</span></button>
+        {n ? <button type="button" className="actb num" aria-label="See who liked this" onClick={() => setLikers(likers === id ? null : id)}>{n}</button> : null}
+      </span>
+    );
+  };
+  const Likers = ({ x }) => (
+    <div className="likers">
+      <span className="muted" style={{ fontSize: 12.5, fontWeight: 600 }}>Liked by</span>
+      {Object.entries(x.likes || {}).sort((a, b) => b[1] - a[1]).map(([u]) => <span key={u} className="row" style={{ gap: 8 }}><UserAvatar p={person(u)} size={22} /><span data-noi18n style={{ fontSize: 13.5 }}>{name(u)}</span><bdi dir="ltr" data-noi18n className="muted" style={{ fontSize: 12 }}>@{u}</bdi></span>)}
+    </div>
+  );
+  const canDel = (x) => !x.pinned && (x.u === me.u || teacher);
+  const Tools = ({ x, isPost, pid }) => (
+    <span className="row" style={{ gap: 2, marginInlineStart: 'auto' }}>
+      {x.u === me.u && !x.pinned ? <button type="button" className="actb" onClick={() => { setEdit({ id: x.id, text: x.text }); setAsk(null); }}>Edit</button> : null}
+      {canDel(x) ? <button type="button" className="actb" onClick={() => setAsk(x.id)}>{x.u === me.u ? 'Delete' : 'Remove'}</button> : null}
+    </span>
+  );
+
+  const PollView = ({ p }) => {
+    const mine = p.poll.votes[me.u];
+    const counts = p.poll.opts.map((_, i) => Object.values(p.poll.votes).filter((v) => v === i).length);
+    const total = counts.reduce((a, b) => a + b, 0);
+    const showRes = mine != null || teacher;
+    return (
+      <div className="stack" style={{ gap: 6 }} onClick={(e) => e.stopPropagation()}>
+        {p.poll.opts.map((o, i) => {
+          const pc = total ? Math.round((counts[i] / total) * 100) : 0;
+          return (
+            <button key={i} type="button" className={'pollopt' + (mine === i ? ' on' : '')} aria-pressed={mine === i} onClick={() => vote(p.id, i)}>
+              {showRes && <span className="pollbar" style={{ width: pc + '%' }} />}
+              <span className="pollt">{mine === i ? '✓ ' : ''}{o}</span>
+              {showRes && <span className="num pollpc">{pc}%</span>}
+            </button>
+          );
+        })}
+        <span className="muted" style={{ fontSize: 12.5 }}>{`${total} vote${total === 1 ? '' : 's'}`}{mine != null ? <> · <span>tap another option to change your vote</span></> : null}</span>
+      </div>
+    );
+  };
+
+  /* ----- one post, opened: the post on top, comments under it ----- */
+  if (open) {
+    const p = open;
+    const tops = p.comments.filter((x) => !x.replyTo || !p.comments.some((y) => y.id === x.replyTo));
+    const Comment = ({ x, reply }) => (
+      <div className={'cmt' + (reply ? ' reply' : '')} id={'cm-' + x.id}>
+        <UserAvatar p={person(x.u)} size={reply ? 28 : 34} />
+        <div className="stack" style={{ gap: 4, minWidth: 0, flex: 1 }}>
+          <div className="cmtbody">
+            {Who({ u: x.u, role: x.role, at: x.at, edited: x.edited, small: true })}
+            {edit && edit.id === x.id ? Editor({ onSave: () => saveEdit(p.id, x.id) }) : <span style={{ fontSize: 14.5, lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><RichText text={x.text} known={known} /></span>}
+          </div>
+          <div className="row" style={{ gap: 2 }}>
+            {LikeBtn({ x: x, id: x.id, onClick: () => upComments(p.id, (list) => list.map((y) => (y.id === x.id ? Object.assign({}, y, { likes: toggle(y.likes) }) : y))) })}
+            <button type="button" className="actb" onClick={() => startReply(x)}>Reply</button>
+            {Tools({ x: x, pid: p.id })}
+          </div>
+          {ask === x.id ? Confirm({ yes: () => delComment(p.id, x.id) }) : null}
+          {likers === x.id ? Likers({ x: x }) : null}
+        </div>
+      </div>
+    );
+    const replying = replyTo ? p.comments.find((x) => x.id === replyTo) : null;
+    return (
+      <div className="stack" style={{ gap: 14 }}>
+        <button type="button" className="btn btn-sm btn-g" style={{ alignSelf: 'flex-start' }} onClick={() => go(null)}><span aria-hidden="true" className="flipx">←</span> <span>All posts</span></button>
+        <div className="card pad stack" style={{ gap: 12 }}>
+          <div className="row" style={{ gap: 12, alignItems: 'flex-start', flexWrap: 'nowrap' }}>
+            <UserAvatar p={person(p.u)} size={42} />
+            <div className="stack" style={{ gap: 2, minWidth: 0, flex: 1 }}>{Who({ u: p.u, role: p.role, at: p.at, edited: p.edited, kind: p.kind, pinned: p.pinned, poll: p.poll })}{name(p.u)[0] !== '@' ? <bdi dir="ltr" data-noi18n className="muted" style={{ fontSize: 12.5, alignSelf: 'flex-start' }}>@{p.u}</bdi> : null}</div>
+          </div>
+          {edit && edit.id === p.id ? Editor({ onSave: () => saveEdit(p.id) }) : <p style={{ lineHeight: 1.6, fontSize: 16, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontWeight: p.poll ? 500 : 400 }}><RichText text={p.text} known={known} /></p>}
+          {p.poll ? PollView({ p: p }) : null}
+          <div className="row actrow" style={{ gap: 2 }}>
+            {LikeBtn({ x: p, id: p.id, onClick: () => upPost(p.id, (q) => Object.assign({}, q, { likes: toggle(q.likes) })) })}
+            <span className="actb" style={{ cursor: 'default' }}><Bubble /><span>{`${p.comments.length} comment${p.comments.length === 1 ? '' : 's'}`}</span></span>
+            {Tools({ x: p, isPost: true })}
+          </div>
+          {ask === p.id ? Confirm({ yes: () => delPost(p.id) }) : null}
+          {likers === p.id ? Likers({ x: p }) : null}
+        </div>
+        <div className="card pad stack" style={{ gap: 14 }}>
+          <h3 className="h3" style={{ fontSize: 17 }}>Comments</h3>
+          {tops.length === 0 ? <p className="muted" style={{ fontSize: 14 }}>No comments yet. Be the first.</p> : null}
+          {tops.map((x) => (
+            <div key={x.id} className="stack" style={{ gap: 10 }}>
+              {Comment({ x: x })}
+              {p.comments.filter((y) => y.replyTo === x.id).map((y) => <React.Fragment key={y.id}>{Comment({ x: y, reply: true })}</React.Fragment>)}
+            </div>
+          ))}
+          <div className="stack composer" style={{ gap: 6 }}>
+            {replying ? <span className="row" style={{ gap: 6, fontSize: 13 }}><span className="muted">Replying to</span> <b data-noi18n style={{ fontWeight: 600 }}>{name(replying.u)}</b><button type="button" className="actb" aria-label="Cancel reply" onClick={() => { setReplyTo(null); setDraft(''); }}>✕</button></span> : null}
+            <div className="row" style={{ gap: 8, flexWrap: 'nowrap', alignItems: 'flex-end' }}>
+              <UserAvatar p={person(me.u)} size={32} />
+              <MentionBox inputRef={boxRef} value={draft} onChange={setDraft} onSubmit={() => comment(p.id)} people={people} label={replying ? 'Write a reply' : 'Write a comment'} placeholder={replying ? 'Write a reply' : 'Write a comment… type @ to mention someone'} />
+              <button type="button" className="btn btn-sm btn-p" style={{ height: 40 }} disabled={!draft.trim()} onClick={() => comment(p.id)}>Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ----- the list of posts ----- */
   return (
     <>
       <div className="card pad stack" style={{ gap: 10 }}>
-        <textarea className="inp" style={{ minHeight: 80 }} aria-label="New post" placeholder={pollOn ? 'Ask the class a question' : teacher ? 'Post an announcement to the class' : 'Ask your teacher or class a question'} value={s.postDraft} onChange={(e) => set({ postDraft: e.target.value })} />
+        <MentionBox value={s.postDraft || ''} onChange={(t) => set({ postDraft: t })} people={people} multiline label="New post" placeholder={pollOn ? 'Ask the class a question' : teacher ? 'Post an announcement to the class' : 'Ask your teacher or class a question'} />
         {pollOn && (
           <div className="stack" style={{ gap: 8 }}>
             {opts.map((o, i) => (
@@ -161,52 +382,31 @@ function Board({ app, cid, c, me, teacher }) {
         <div className="row between">
           <div className="row" style={{ gap: 8 }}>
             <button type="button" className={'btn btn-sm ' + (pollOn ? 'btn-d' : 'btn-w')} aria-pressed={pollOn} onClick={() => { setPollOn(!pollOn); setErr(''); }}>{pollOn ? 'Remove poll' : 'Add a poll'}</button>
-            <span className="muted" style={{ fontSize: 13 }}>{err || `Posting as ${me.who}`}</span>
+            {err ? <span className="muted" style={{ fontSize: 13 }}>{err}</span> : <span className="muted row" style={{ fontSize: 13, gap: 6 }}><span>Posting as</span> <UserAvatar p={person(me.u)} size={20} /><b data-noi18n style={{ fontWeight: 500 }}>{name(me.u)}</b></span>}
           </div>
           <button type="button" className="btn btn-p btn-sm" onClick={post}>Post</button>
         </div>
       </div>
-      <div className="card list">
-        {posts.map((p) => {
-          const mine = p.poll ? p.poll.votes[me.who] : undefined;
-          const counts = p.poll ? p.poll.opts.map((_, i) => Object.values(p.poll.votes).filter((v) => v === i).length) : [];
-          const total = counts.reduce((a, b) => a + b, 0);
-          const showRes = mine != null || teacher;
-          return (
-            <div key={p.id} className="post">
-              <Avatar n={p.who} role={p.role} />
+      <div className="stack" style={{ gap: 12 }}>
+        {posts.map((p) => (
+          <div key={p.id} className="card postcard" role="link" tabIndex={0} aria-label={`Open post by ${name(p.u)}`} onClick={(e) => { if (!e.target.closest('button,textarea,input,a')) go(p.id); }} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) go(p.id); }}>
+            <div className="row" style={{ gap: 12, alignItems: 'flex-start', flexWrap: 'nowrap' }}>
+              <UserAvatar p={person(p.u)} size={40} />
               <div className="stack" style={{ gap: 8, minWidth: 0, flex: 1 }}>
-                <div className="row" style={{ gap: 8 }}>
-                  <b style={{ fontWeight: 500 }}>{p.who}</b>{p.role === 'teacher' && <span className="chip a">Teacher</span>}{p.kind && <span className="chip">{p.kind}</span>}{p.poll && <span className="chip o">Poll</span>}<span className="muted" style={{ fontSize: 12.5 }}>{p.time}</span>
-                  {(teacher || p.who === me.who) && p.time !== 'Pinned' && <button type="button" className="btn btn-sm btn-g" style={{ marginInlineStart: 'auto', height: 28 }} onClick={() => del(p.id)}>Delete</button>}
+                {Who({ u: p.u, role: p.role, at: p.at, edited: p.edited, kind: p.kind, pinned: p.pinned, poll: p.poll })}
+                {edit && edit.id === p.id ? Editor({ onSave: () => saveEdit(p.id) }) : <p className="clamp" style={{ lineHeight: 1.55, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontWeight: p.poll ? 500 : 400 }}><RichText text={p.text} known={known} /></p>}
+                {p.poll ? PollView({ p: p }) : null}
+                <div className="row actrow" style={{ gap: 2 }}>
+                  {LikeBtn({ x: p, id: p.id, onClick: () => upPost(p.id, (q) => Object.assign({}, q, { likes: toggle(q.likes) })) })}
+                  <button type="button" className="actb" onClick={() => go(p.id)}><Bubble /><span>{p.comments.length ? `${p.comments.length} comment${p.comments.length === 1 ? '' : 's'}` : 'Comment'}</span></button>
+                  {Tools({ x: p, isPost: true })}
                 </div>
-                <p style={{ lineHeight: 1.55, fontWeight: p.poll ? 500 : 400 }}>{p.text}</p>
-                {p.poll && (
-                  <div className="stack" style={{ gap: 6 }}>
-                    {p.poll.opts.map((o, i) => {
-                      const pc = total ? Math.round((counts[i] / total) * 100) : 0;
-                      return (
-                        <button key={i} type="button" className={'pollopt' + (mine === i ? ' on' : '')} aria-pressed={mine === i} onClick={() => vote(p.id, i)}>
-                          {showRes && <span className="pollbar" style={{ width: pc + '%' }} />}
-                          <span className="pollt">{mine === i ? '✓ ' : ''}{o}</span>
-                          {showRes && <span className="num pollpc">{pc}%</span>}
-                        </button>
-                      );
-                    })}
-                    <span className="muted" style={{ fontSize: 12.5 }}>{`${total} vote${total === 1 ? '' : 's'}`}{mine != null ? <> · <span>tap another option to change your vote</span></> : null}</span>
-                  </div>
-                )}
-                {p.replies.map((r, i) => (
-                  <div key={i} style={{ display: 'flex', gap: 10, padding: '10px 12px', background: '#F1F6FC', borderRadius: 12 }}>
-                    <Avatar n={r.who} role={r.role} />
-                    <div className="stack" style={{ gap: 2, minWidth: 0 }}><span style={{ fontSize: 13 }}><b style={{ fontWeight: 500 }}>{r.who}</b> <span className="muted">· {r.time}</span></span><span style={{ fontSize: 14, lineHeight: 1.5 }}>{r.text}</span></div>
-                  </div>
-                ))}
-                <div className="field" style={{ height: 40 }}><input aria-label="Comment" placeholder="Write a comment" value={s.replyDraft[p.id] || ''} onChange={(e) => set({ replyDraft: Object.assign({}, s.replyDraft, { [p.id]: e.target.value }) })} onKeyDown={(e) => { if (e.key === 'Enter') reply(p.id); }} /><button type="button" className="btn btn-sm btn-g" style={{ height: 30 }} onClick={() => reply(p.id)}>Send</button></div>
+                {ask === p.id ? Confirm({ yes: () => delPost(p.id) }) : null}
+                {likers === p.id ? Likers({ x: p }) : null}
               </div>
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
     </>
   );
@@ -277,11 +477,11 @@ function WorkMaker({ app, cid, kind, me }) {
     for (let i = 0; i < qs.length; i++) { const e = validate(qs[i], true); if (e) { setErr(`Question ${i + 1}: ${e}`); return; } }
     const w = { id: 'w' + Date.now(), cid, kind, title: title.trim(), questions: qs.map(tidy), subs: {} };
     if (kind === 'exam') { w.opens = opens; w.mins = Math.max(5, Number(mins) || 30); } else w.due = due;
-    const posts = s.posts[cid] || seedPosts(cid, app.data().courses.find((x) => x.id === cid));
+    const posts = classPosts(app, cid);
     const text = kind === 'exam' ? `New exam: ${w.title}. Opens ${fmtWhen(w.opens)}, ${w.mins} minutes, online.` : `New homework: ${w.title}. Due ${fmtDay(w.due)}.`;
     app.setState({
       qwork: [w].concat(s.qwork || []), workOpen: null, classMsg: kind === 'exam' ? 'Exam published and announced on the board.' : 'Homework published and announced on the board.',
-      posts: Object.assign({}, s.posts, { [cid]: [{ id: Date.now(), who: me.who, role: 'teacher', time: 'Just now', kind: kind === 'exam' ? 'Exam' : 'Homework', text, replies: [] }].concat(posts) })
+      posts: Object.assign({}, s.posts, { [cid]: [{ id: Date.now(), u: me.u, role: 'teacher', at: Date.now(), kind: kind === 'exam' ? 'Exam' : 'Homework', text, likes: {}, comments: [] }].concat(posts) })
     });
   };
   return (

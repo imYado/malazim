@@ -1,7 +1,7 @@
 // /api/users — admin only. GET: list. POST: create. PATCH { id, role? , password? }. DELETE { id }.
 import { sql } from './_lib/db.js';
 import { handler, send, hashPassword, sessionUser, publicUser, newId } from './_lib/core.js';
-import { fieldsError, normUser, normPhone, normEmail, pwOk, ROLES } from '../src/account-rules.js';
+import { fieldsError, normName, normUser, normPhone, normEmail, pwOk, ROLES } from '../src/account-rules.js';
 
 const isRole = (r) => ROLES.some(([k]) => k === r);
 
@@ -15,9 +15,9 @@ export default handler(async (req, res, b) => {
     return send(res, 200, { users: rows.map(publicUser) });
   }
   if (req.method === 'POST') {
-    const err = fieldsError(b, true); if (err) return send(res, 400, { error: err });
     const role = isRole(b.role) ? b.role : 'student';
-    const rows = await sql`insert into users (id, username, phone, email, role, pw, created_by) values (${newId()}, ${normUser(b.username)}, ${normPhone(b.phone)}, ${normEmail(b.email) || null}, ${role}, ${hashPassword(b.password)}, ${me.username}) returning *`;
+    const err = fieldsError(b, true, role); if (err) return send(res, 400, { error: err });
+    const rows = await sql`insert into users (id, first_name, last_name, username, phone, email, role, pw, created_by) values (${newId()}, ${normName(b.firstName)}, ${normName(b.lastName)}, ${normUser(b.username)}, ${normPhone(b.phone)}, ${normEmail(b.email) || null}, ${role}, ${hashPassword(b.password)}, ${me.username}) returning *`;
     return send(res, 201, { user: publicUser(rows[0]) });
   }
   if (req.method === 'PATCH') {

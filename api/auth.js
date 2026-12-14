@@ -1,7 +1,7 @@
 // /api/auth — GET: who is logged in. POST { action: 'login' | 'signup' | 'logout' | 'password', ... }
 import { sql } from './_lib/db.js';
 import { handler, send, hashPassword, checkPassword, startSession, endSession, sessionUser, publicUser, newId } from './_lib/core.js';
-import { fieldsError, normUser, normPhone, normEmail, pwOk } from '../src/account-rules.js';
+import { fieldsError, normUser, normPhone, normEmail, normName, avatarOk, pwOk } from '../src/account-rules.js';
 
 const EXAM_IDS = ['IGCSE', 'IAS', 'IAL'];
 const LOCK_AFTER = 10; const LOCK_MIN = 15;
@@ -29,7 +29,7 @@ export default handler(async (req, res, b) => {
   if (b.action === 'signup') {
     const err = fieldsError(b, false); if (err) return send(res, 400, { error: err });
     const id = newId();
-    const rows = await sql`insert into users (id, username, phone, email, role, pw, created_by) values (${id}, ${normUser(b.username)}, ${normPhone(b.phone)}, ${normEmail(b.email) || null}, 'student', ${hashPassword(b.password)}, 'self') returning *`;
+    const rows = await sql`insert into users (id, first_name, last_name, username, phone, email, role, pw, created_by) values (${id}, ${normName(b.firstName)}, ${normName(b.lastName)}, ${normUser(b.username)}, ${normPhone(b.phone)}, ${normEmail(b.email) || null}, 'student', ${hashPassword(b.password)}, 'self') returning *`;
     await startSession(req, res, id);
     return send(res, 201, { user: publicUser(rows[0]) });
   }
@@ -56,6 +56,15 @@ export default handler(async (req, res, b) => {
     const profile = { grade, exams };
     await sql`update users set profile = ${JSON.stringify(profile)}::jsonb where id = ${me.id}`;
     return send(res, 200, { profile });
+  }
+
+  if (b.action === 'avatar') {
+    const me = await sessionUser(req);
+    if (!me) return send(res, 401, { error: 'Log in first.' });
+    if (!avatarOk(b.avatar)) return send(res, 400, { error: 'That picture is too big. Try another one.' });
+    const avatar = b.avatar || '';
+    await sql`update users set avatar = ${avatar || null} where id = ${me.id}`;
+    return send(res, 200, { avatar });
   }
 
   return send(res, 400, { error: 'Unknown action.' });

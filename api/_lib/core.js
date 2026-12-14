@@ -22,7 +22,7 @@ export function checkPassword(pw, stored) {
 const tokenHash = (t) => createHash('sha256').update(t).digest('hex');
 export const newId = () => 'u' + randomBytes(9).toString('base64url');
 
-export const publicUser = (u) => u && ({ id: u.id, username: u.username, phone: u.phone, email: u.email || '', role: u.role, profile: u.profile || null, createdBy: u.created_by || '', createdAt: u.created_at });
+export const publicUser = (u) => u && ({ id: u.id, firstName: u.first_name || '', lastName: u.last_name || '', avatar: u.avatar || '', username: u.username, phone: u.phone, email: u.email || '', role: u.role, profile: u.profile || null, createdBy: u.created_by || '', createdAt: u.created_at });
 
 function cookies(req) {
   const out = {};

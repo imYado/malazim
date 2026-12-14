@@ -304,7 +304,7 @@ const D = {
   'Your grade': 'صفّك', 'Your school and exams': 'مدرستك وامتحاناتك', 'Pick a whole curriculum, or tick single exams.': 'اختر منهجًا كاملًا، أو حدّد امتحانات منفردة.', 'Show my courses': 'اعرض دوراتي', 'Later': 'لاحقًا',
   'Find your courses.': 'اعثر على دوراتك.', 'Pick a teacher, or filter by exam and subject.': 'اختر مدرّسًا، أو صفِّ حسب الامتحان والمادة.', 'Made for you': 'مناسبة لك', 'Change': 'تغيير',
   'See the courses made for you': 'شاهد الدورات المناسبة لك', 'Tell us your grade and the exams you take.': 'أخبرنا بصفّك والامتحانات التي تقدّمها.', 'Choose grade and exams': 'اختر الصف والامتحانات',
-  'Find a collection': 'ابحث عن مجموعة', 'Grade': 'الصف', 'All grades': 'كل الصفوف', 'Clear filters': 'مسح الفلاتر', 'All subjects': 'كل المواد', 'Subject': 'المادة', 'No collections match these filters yet.': 'لا توجد مجموعات تطابق هذه الفلاتر بعد.',
+  'Find your courses': 'ابحث عن موادك', 'Grade': 'الصف', 'All grades': 'كل الصفوف', 'Clear filters': 'مسح الفلاتر', 'All subjects': 'كل المواد', 'Subject': 'المادة', 'No collections match these filters yet.': 'لا توجد مجموعات تطابق هذه الفلاتر بعد.',
   'Search a subject, teacher or code': 'ابحث عن مادة أو مدرّس أو رمز', 'Several collections together, for less.': 'عدة مجموعات معًا بسعر أقل.', 'Book a private session': 'احجز جلسة خاصة',
   "Everything you've bought, with your progress.": 'كل ما اشتريته مع تقدّمك.', "You haven't bought a collection yet.": 'لم تشترِ أي مجموعة بعد.', 'Start with the courses made for you, or try a free lesson.': 'ابدأ بالدورات المناسبة لك، أو جرّب درسًا مجانيًا.', 'Browse courses': 'تصفّح الدورات', 'Study tools and progress': 'أدوات الدراسة والتقدّم',
   'Mathematics A · Exam practice': 'الرياضيات A · تدريب على الامتحان', 'SAT Math': 'رياضيات SAT', 'AP Calculus AB': 'AP Calculus AB', 'AP Physics 1': 'AP Physics 1', 'IGCSE Maths': 'رياضيات IGCSE',
@@ -315,7 +315,23 @@ const D = {
   'Demo playback runs at 4× speed.': 'التشغيل التجريبي بسرعة 4×.', 'Hold the right side of the video for 2×. Saved moments show as orange marks on the bar.': 'اضغط مطولًا على الجهة اليمنى من الفيديو للتشغيل بسرعة 2×. تظهر اللحظات المحفوظة كعلامات برتقالية على الشريط.',
   // ---------- one-year access ----------
   '1 year from purchase': 'سنة من تاريخ الشراء', 'Expired': 'منتهية', 'Extending adds a year to your current end date, so you don\'t lose any days.': 'التمديد يضيف سنة إلى تاريخ انتهائك الحالي، فلا تخسر أي يوم.',
-  'Grades 9–10 · Years 10–11': 'الصفان 9–10 · السنتان 10–11', 'Say hi to the teacher': 'سلّم على المدرّس', 'Done': 'تم', 'Skip': 'تخطَّ', "Optional. We'll set the course filters for you, and you can still see everything else.": 'اختياري. سنضبط فلاتر الدورات لك، ويمكنك رؤية كل شيء آخر أيضًا.', 'Extra year of access': 'سنة وصول إضافية', 'Your progress is kept and comes back when you renew.': 'تقدّمك محفوظ ويعود عند التجديد.', 'Renew for a year at 20% of the price. Your progress is kept.': 'جدّد لسنة بـ 20% من السعر. تقدّمك محفوظ.'
+  'Grades 9–10 · Years 10–11': 'الصفان 9–10 · السنتان 10–11', 'Say hi to the teacher': 'سلّم على المدرّس', 'Done': 'تم', 'Skip': 'تخطَّ', "Optional. We'll set the course filters for you, and you can still see everything else.": 'اختياري. سنضبط فلاتر الدورات لك، ويمكنك رؤية كل شيء آخر أيضًا.', 'Extra year of access': 'سنة وصول إضافية', 'Your progress is kept and comes back when you renew.': 'تقدّمك محفوظ ويعود عند التجديد.', 'Renew for a year at 20% of the price. Your progress is kept.': 'جدّد لسنة بـ 20% من السعر. تقدّمك محفوظ.',
+  // ---------- people, class board, notifications ----------
+  'First name': 'الاسم الأول', 'Last name': 'اسم العائلة',
+  'Enter the first name (teachers need one).': 'اكتب الاسم الأول (مطلوب للمدرّسين).', 'Enter the last name (teachers need one).': 'اكتب اسم العائلة (مطلوب للمدرّسين).',
+  "Names can only use letters, spaces, - and ' (up to 30 characters).": "الأسماء تقبل الحروف والمسافات و - و ' فقط (حتى 30 حرفًا).",
+  'That picture is too big. Try another one.': 'الصورة كبيرة جدًا. جرّب صورة أخرى.', 'Choose an image file.': 'اختر ملف صورة.', 'That file could not be opened as a picture.': 'تعذّر فتح هذا الملف كصورة.',
+  'Profile picture': 'الصورة الشخصية', 'Everyone in your classes sees this picture.': 'يرى كل من في صفوفك هذه الصورة.', 'Without a picture, people see your initials on your own colour.': 'بدون صورة، يرى الآخرون الأحرف الأولى من اسمك على لونك الخاص.',
+  'Change picture': 'غيّر الصورة', 'Upload picture': 'ارفع صورة',
+  'All posts': 'كل المنشورات', 'Comments': 'التعليقات', 'No comments yet. Be the first.': 'لا توجد تعليقات بعد. كن أول من يعلّق.', 'Replying to': 'ردًّا على',
+  'Write a reply': 'اكتب ردًّا', 'Write a comment': 'اكتب تعليقًا', 'Write a comment… type @ to mention someone': 'اكتب تعليقًا… اكتب @ للإشارة إلى شخص',
+  'Comment': 'تعليق', 'Like': 'إعجاب', 'Liked': 'أعجبني', 'Unlike': 'إلغاء الإعجاب', 'See who liked this': 'من أعجبه هذا', 'Liked by': 'أعجب به',
+  'Edit': 'تعديل', 'Delete this?': 'حذف هذا؟', 'Cancel': 'إلغاء', 'Save': 'حفظ', '(edited)': '(معدّل)', 'Mention someone': 'أشر إلى شخص', 'Cancel reply': 'إلغاء الرد',
+  'Notifications': 'الإشعارات', 'Nothing yet. Likes, replies, mentions and class announcements will show up here.': 'لا شيء بعد. ستظهر هنا الإعجابات والردود والإشارات وإعلانات الصف.',
+  'Malazim news': 'أخبار ملازم', 'Extend it to keep your lessons and progress.': 'مدّده لتحتفظ بدروسك وتقدّمك.', 'Extend': 'مدّد', 'See who': 'من هم',
+  'News': 'الأخبار', 'Send news to everyone': 'أرسل خبرًا للجميع', "New courses, offers or changes. It shows in every student's and teacher's notifications.": 'دورات جديدة أو عروض أو تغييرات. يظهر في إشعارات كل طالب ومدرّس.',
+  'e.g. New IGCSE Physics course is live!': 'مثلًا: دورة فيزياء IGCSE الجديدة متاحة الآن!', 'Send news': 'أرسل الخبر', 'No news sent yet.': 'لم تُرسل أي أخبار بعد.',
+  'Welcome to Malazim! More IGCSE and IAL courses are coming in January.': 'أهلًا بك في ملازم! دورات IGCSE و IAL جديدة قادمة في كانون الثاني.',
 };
 
 const MON = { Jan: 'كانون الثاني', Feb: 'شباط', Mar: 'آذار', Apr: 'نيسان', May: 'أيار', Jun: 'حزيران', Jul: 'تموز', Aug: 'آب', Sep: 'أيلول', Oct: 'تشرين الأول', Nov: 'تشرين الثاني', Dec: 'كانون الأول' };
@@ -332,6 +348,21 @@ const seg = (x) => { let m;
 
 export const AR = D;
 export const AR_RULES = [
+  [/^(\d+) comments?$/, (m, n) => (n === '1' ? 'تعليق واحد' : n === '2' ? 'تعليقان' : n + ' تعليقات')],
+  [/^(\d+) min ago$/, (m, n) => 'قبل ' + n + ' د'],
+  [/^(\d+) h ago$/, (m, n) => 'قبل ' + n + ' س'],
+  [/^(\d+) days ago$/, (m, n) => 'قبل ' + n + ' أيام'],
+  [/^(\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, (m, d) => date(d)],
+  [/^Open post by (.+)$/, (m, n) => 'افتح منشور ' + n],
+  [/^Notifications, (\d+) new$/, (m, n) => 'الإشعارات، ' + n + ' جديدة'],
+  [/^Your access to (.+) ends in (\d+) days\.$/, (m, c, n) => 'ينتهي وصولك إلى ' + c + ' بعد ' + n + ' أيام.'],
+  [/^Your access to (.+) ends tomorrow\.$/, (m, c) => 'ينتهي وصولك إلى ' + c + ' غدًا.'],
+  [/^(.+) liked your post$/, (m, w) => w.replace(/ and (\d+) others?$/, ' و$1 آخرين').replace(/ and /, ' و') + ' أُعجب بمنشورك'],
+  [/^(.+) liked your comment$/, (m, w) => w.replace(/ and (\d+) others?$/, ' و$1 آخرين').replace(/ and /, ' و') + ' أُعجب بتعليقك'],
+  [/^(.+) commented on your post$/, (m, w) => w + ' علّق على منشورك'],
+  [/^(.+) replied to your comment$/, (m, w) => w + ' ردّ على تعليقك'],
+  [/^(.+) mentioned you$/, (m, w) => w + ' أشار إليك'],
+  [/^(.+) posted in (.+)$/, (m, w, c) => w + ' نشر في ' + c],
   [/^Access until (.+)$/, (m, d) => 'الوصول حتى ' + date(d)],
   [/^Until (\d+ \w+ \d{4})$/, (m, d) => 'حتى ' + date(d)],
   [/^Ended (.+)$/, (m, d) => 'انتهت ' + date(d)],

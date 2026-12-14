@@ -35,6 +35,9 @@ export function ensure() {
     )`;
     await sql`create index if not exists sessions_user on sessions(user_id)`;
     await sql`alter table users add column if not exists profile jsonb`;
+    await sql`alter table users add column if not exists first_name text`;
+    await sql`alter table users add column if not exists last_name text`;
+    await sql`alter table users add column if not exists avatar text`;
     const u = String(process.env.ADMIN_USERNAME || '').trim().replace(/^@+/, '').toLowerCase();
     const ph = String(process.env.ADMIN_PHONE || '').trim();
     const pw = String(process.env.ADMIN_PASSWORD_HASH || '').trim();

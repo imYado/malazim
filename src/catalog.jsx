@@ -239,7 +239,7 @@ export function CoursesPage({ app }) {
       </div>
 
       <div className="stack" style={{ gap: 14 }}>
-        <h2 className="h2">Find a collection</h2>
+        <h2 className="h2">Find your courses</h2>
         <div className="card pad stack" style={{ gap: 14 }}>
           <ExamPicker exams={cf.exams} onChange={(exams) => setCf({ exams, subject: null })} />
           <div className="row" style={{ gap: 10 }}>

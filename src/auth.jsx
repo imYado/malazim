@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PW_RULES, pwOk, signUp, logIn, logOut, changePassword, current, subscribe, all, loadAll, createAccount, adminSetPassword, adminSetRole, adminRemove, ROLES } from './accounts.js';
+import { PW_RULES, pwOk, signUp, logIn, logOut, changePassword, current, subscribe, all, loadAll, createAccount, adminSetPassword, adminSetRole, adminRemove, saveAvatar, ROLES } from './accounts.js';
+import { UserAvatar, fullName, shrinkImage } from './people.jsx';
 
 /* ---------------- Log in / sign up ----------------
    Accounts: @username (4+ characters), phone number, optional email, password. See accounts.js. */
@@ -48,10 +49,15 @@ function UserField({ value, onChange }) {
 }
 
 // Fields shared by sign up and the admin's "new account" form.
-export function NewAccountFields({ f, set, show, setShow, byAdmin }) {
+export function NewAccountFields({ f, set, show, setShow, byAdmin, role }) {
+  const opt = role === 'teacher' ? null : <span className="muted" style={{ fontWeight: 400 }}> (optional)</span>;
   const up = (k) => (v) => set(Object.assign({}, f, { [k]: v }));
   return (
     <>
+      <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
+        <label className="lbl" style={{ flex: 1, minWidth: 0 }}>{opt ? <span>First name{opt}</span> : 'First name'}<input className="inp" autoComplete="given-name" value={f.firstName} onChange={(e) => up('firstName')(e.target.value)} /></label>
+        <label className="lbl" style={{ flex: 1, minWidth: 0 }}>{opt ? <span>Last name{opt}</span> : 'Last name'}<input className="inp" autoComplete="family-name" value={f.lastName} onChange={(e) => up('lastName')(e.target.value)} /></label>
+      </div>
       <UserField value={f.username} onChange={up('username')} />
       {!byAdmin ? <span className="muted" style={{ fontSize: 12.5, marginTop: -6 }}>At least 4 characters: English letters, numbers, _ or .</span> : null}
       <label className="lbl">Phone number<input className="inp" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" value={f.phone} onChange={(e) => up('phone')(e.target.value)} placeholder="07XX XXX XXXX" /></label>
@@ -62,7 +68,7 @@ export function NewAccountFields({ f, set, show, setShow, byAdmin }) {
   );
 }
 
-const EMPTY = { username: '', phone: '', email: '', password: '' };
+const EMPTY = { firstName: '', lastName: '', username: '', phone: '', email: '', password: '' };
 
 export function AuthModal({ mode: startMode, onClose }) {
   const [mode, setMode] = useState(startMode || 'login');
@@ -150,6 +156,41 @@ export function AuthModal({ mode: startMode, onClose }) {
 
 const ROLE_LABEL = Object.fromEntries(ROLES);
 
+function AvatarModal({ acc, onClose }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const pick = async (e) => {
+    const file = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    setBusy(true); setMsg('');
+    try { const err = await saveAvatar(await shrinkImage(file)); if (err) setMsg(err); } catch (x) { setMsg(x.message); }
+    setBusy(false);
+  };
+  const remove = async () => { setBusy(true); setMsg(await saveAvatar('')); setBusy(false); };
+  return (
+    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="av-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="card" style={{ maxWidth: 380, width: '100%', padding: 26, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center', position: 'relative', textAlign: 'center' }}>
+        <button type="button" aria-label="Close" onClick={onClose} className="xbtn">×</button>
+        <h3 className="h2" id="av-title">Profile picture</h3>
+        <UserAvatar p={acc} size={112} />
+        <span style={{ fontWeight: 600 }}>{fullName(acc)}</span>
+        <bdi dir="ltr" data-noi18n className="muted" style={{ marginTop: -10 }}>@{acc.username}</bdi>
+        <p className="muted" style={{ fontSize: 13.5 }}>{acc.avatar ? 'Everyone in your classes sees this picture.' : 'Without a picture, people see your initials on your own colour.'}</p>
+        <div className="row" style={{ gap: 8, justifyContent: 'center' }}>
+          <label className={'btn btn-p' + (busy ? ' disabled' : '')} style={{ cursor: 'pointer' }}>{acc.avatar ? 'Change picture' : 'Upload picture'}<input type="file" accept="image/*" onChange={pick} disabled={busy} style={{ display: 'none' }} /></label>
+          {acc.avatar ? <button type="button" className="btn btn-w" disabled={busy} onClick={remove}>Remove</button> : null}
+        </div>
+        {msg ? <p role="status" style={{ fontSize: 14, color: 'var(--bad)' }}>{msg}</p> : null}
+      </div>
+    </div>
+  );
+}
+
 export function AuthButton() {
   const acc = useAccount();
   const [open, setOpen] = useState(null);
@@ -157,13 +198,14 @@ export function AuthButton() {
   return (
     <>
       {acc ? (
-        <span style={{ position: 'relative' }}>
+        <span style={{ position: 'relative', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
           <button type="button" className="btn btn-sm btn-g" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} aria-label="Account">
-            <span className="authav" aria-hidden="true">{acc.username[0].toUpperCase()}</span><bdi className="hide-txt" dir="ltr" data-noi18n>@{acc.username}</bdi>
+            <UserAvatar p={acc} size={24} /><bdi className="hide-txt" dir="ltr" data-noi18n>@{acc.username}</bdi>
           </button>
           {menu ? (
             <span className="authmenu" role="menu">
-              <span style={{ padding: '6px 10px 8px', display: 'flex', flexDirection: 'column', gap: 2 }}><bdi dir="ltr" data-noi18n style={{ fontWeight: 600 }}>@{acc.username}</bdi><span className="muted" style={{ fontSize: 13 }}>{`${ROLE_LABEL[acc.role]} account`}</span></span>
+              <span style={{ padding: '6px 10px 8px', display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontWeight: 600 }} data-noi18n>{fullName(acc)}</span><bdi dir="ltr" data-noi18n className="muted" style={{ fontSize: 13 }}>@{acc.username}</bdi><span className="muted" style={{ fontSize: 13 }}>{`${ROLE_LABEL[acc.role]} account`}</span></span>
+              <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen('avatar'); }}>Profile picture</button>
               {acc.role === 'student' ? <button type="button" role="menuitem" onClick={() => { setMenu(false); window.dispatchEvent(new Event('malazim-profile')); }}>My grade and exams</button> : null}
               <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen('change'); }}>Change password</button>
               <button type="button" role="menuitem" onClick={() => { setMenu(false); logOut(); }}>Log out</button>
@@ -176,7 +218,7 @@ export function AuthButton() {
         </button>
       )}
       {/* portal: the sticky header's backdrop-filter would otherwise trap the fixed modal inside it */}
-      {open ? createPortal(<AuthModal mode={open} onClose={() => setOpen(null)} />, document.body) : null}
+      {open === 'avatar' && acc ? createPortal(<AvatarModal acc={acc} onClose={() => setOpen(null)} />, document.body) : open && open !== 'avatar' ? createPortal(<AuthModal mode={open} onClose={() => setOpen(null)} />, document.body) : null}
     </>
   );
 }
@@ -206,7 +248,7 @@ export function AccountsAdmin() {
       <form className="card pad stack" style={{ gap: 12 }} onSubmit={add} noValidate>
         <h3 className="h3">New account</h3>
         <div className="seg" role="tablist" aria-label="Account type">{ROLES.map(([r, l]) => <button key={r} type="button" role="tab" className={role === r ? 'on' : ''} onClick={() => setRole(r)}>{l}</button>)}</div>
-        <NewAccountFields f={f} set={setF} show={show} setShow={setShow} byAdmin />
+        <NewAccountFields f={f} set={setF} show={show} setShow={setShow} byAdmin role={role} />
         <span className="muted" style={{ fontSize: 12.5 }}>Accounts you make can have a username shorter than 4 characters.</span>
         {msg ? <p role="status" style={{ fontSize: 14, color: msg[1] ? 'var(--ok)' : 'var(--bad)' }}>{msg[0]}</p> : null}
         <button type="submit" className="btn btn-p" disabled={!pwOk(f.password)}>{role === 'teacher' ? 'Create teacher account' : role === 'admin' ? 'Create admin account' : 'Create student account'}</button>
@@ -218,7 +260,7 @@ export function AccountsAdmin() {
           {list.map((a) => (
             <div key={a.id} className="li" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
               <div className="stack" style={{ gap: 3, minWidth: 0, flex: '1 1 180px' }}>
-                <span style={{ fontWeight: 600 }}><bdi dir="ltr" data-noi18n>@{a.username}</bdi>{me && a.id === me.id ? <span className="muted" style={{ fontWeight: 400 }}> · <span>you</span></span> : null}</span>
+                <span style={{ fontWeight: 600, display: 'inline-flex', gap: 8, alignItems: 'center' }}><UserAvatar p={a} size={26} /><span data-noi18n>{fullName(a)}</span><bdi dir="ltr" data-noi18n className="muted" style={{ fontWeight: 400 }}>@{a.username}</bdi>{me && a.id === me.id ? <span className="muted" style={{ fontWeight: 400 }}> · <span>you</span></span> : null}</span>
                 <bdi className="muted" dir="ltr" data-noi18n style={{ fontSize: 13 }}>{a.phone}{a.email ? ' · ' + a.email : ''}</bdi>
               </div>
               <div className="row" style={{ gap: 6 }}>

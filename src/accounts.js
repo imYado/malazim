@@ -10,7 +10,7 @@
              with hashed passwords and an httpOnly session cookie.
    - 'local' (default, used by the offline laptop file): accounts live in this browser's localStorage only,
              and the first admin comes from VITE_ADMIN_USERNAME / VITE_ADMIN_PHONE / VITE_ADMIN_PASSWORD_HASH. */
-import { ROLES, PW_RULES, pwOk, normUser, normPhone, normEmail, usernameError, fieldsError } from './account-rules.js';
+import { ROLES, PW_RULES, pwOk, normUser, normPhone, normEmail, normName, usernameError, fieldsError, avatarOk } from './account-rules.js';
 export { ROLES, PW_RULES, pwOk, normUser, normPhone, usernameError };
 export const MODE = import.meta.env.VITE_ACCOUNTS === 'api' ? 'api' : 'local';
 
@@ -62,8 +62,8 @@ async function checkPassword(pw, stored) {
   return diff === 0;
 }
 
-function checkNew(data, byAdmin) {
-  const err = fieldsError(data, byAdmin); if (err) return err;
+function checkNew(data, byAdmin, role) {
+  const err = fieldsError(data, byAdmin, role); if (err) return err;
   const list = read();
   if (list.some((a) => a.username === normUser(data.username))) return 'That username is taken.';
   if (list.some((a) => a.phone === normPhone(data.phone))) return 'An account already uses this phone number.';
@@ -75,7 +75,7 @@ function checkNew(data, byAdmin) {
 /* ---------------- Actions (each returns an error message, or '' on success) ---------------- */
 async function L_signUp(data) {
   const err = checkNew(data, false); if (err) return err;
-  const acc = { id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), username: normUser(data.username), phone: normPhone(data.phone), email: String(data.email || '').trim().toLowerCase(), role: 'student', pw: await hashPassword(data.password), createdBy: 'self', createdAt: new Date().toISOString() };
+  const acc = { id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), firstName: normName(data.firstName), lastName: normName(data.lastName), username: normUser(data.username), phone: normPhone(data.phone), email: String(data.email || '').trim().toLowerCase(), role: 'student', pw: await hashPassword(data.password), createdBy: 'self', createdAt: new Date().toISOString() };
   write(read().concat([acc]));
   try { localStorage.setItem(SES, acc.id); } catch (e) { /* ignore */ }
   emit();
@@ -85,8 +85,8 @@ async function L_signUp(data) {
 async function L_createAccount(data, role) {
   const me = L_current();
   if (!me || me.role !== 'admin') return 'Only an admin can do this.';
-  const err = checkNew(data, true); if (err) return err;
-  const acc = { id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), username: normUser(data.username), phone: normPhone(data.phone), email: String(data.email || '').trim().toLowerCase(), role: ROLES.some(([r]) => r === role) ? role : 'student', pw: await hashPassword(data.password), createdBy: me.username, createdAt: new Date().toISOString() };
+  const err = checkNew(data, true, role); if (err) return err;
+  const acc = { id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), firstName: normName(data.firstName), lastName: normName(data.lastName), username: normUser(data.username), phone: normPhone(data.phone), email: String(data.email || '').trim().toLowerCase(), role: ROLES.some(([r]) => r === role) ? role : 'student', pw: await hashPassword(data.password), createdBy: me.username, createdAt: new Date().toISOString() };
   write(read().concat([acc]));
   return '';
 }
@@ -152,13 +152,14 @@ if (MODE === 'api' && typeof window !== 'undefined') call('/api/auth', 'GET').th
 
 const API = {
   async saveProfile(profile) { if (!cache.me) return ''; const d = await call('/api/auth', 'POST', { action: 'profile', profile }); if (!d.error) { cache.me = Object.assign({}, cache.me, { profile: d.profile }); } return d.error || ''; },
+  async saveAvatar(avatar) { if (!cache.me) return 'Log in first.'; const d = await call('/api/auth', 'POST', { action: 'avatar', avatar: avatar || '' }); if (d.error) return d.error; setMe(Object.assign({}, cache.me, { avatar: d.avatar })); return ''; },
   current: () => cache.me,
   all: () => cache.users,
   async signUp(f) { const err = fieldsError(f, false); if (err) return err; const d = await call('/api/auth', 'POST', Object.assign({ action: 'signup' }, f)); if (d.error) return d.error; setMe(d.user); return ''; },
   async logIn(id, password) { const d = await call('/api/auth', 'POST', { action: 'login', id, password }); if (d.error) return d.error; setMe(d.user); return ''; },
   logOut() { call('/api/auth', 'POST', { action: 'logout' }).then(() => setMe(null)); },
   async changePassword(old, password) { if (!pwOk(password)) return 'The new password does not meet all the requirements yet.'; const d = await call('/api/auth', 'POST', { action: 'password', old, password }); return d.error || ''; },
-  async createAccount(f, role) { const err = fieldsError(f, true); if (err) return err; const d = await call('/api/users', 'POST', Object.assign({ role }, f)); if (d.error) return d.error; await loadAll(); return ''; },
+  async createAccount(f, role) { const err = fieldsError(f, true, role); if (err) return err; const d = await call('/api/users', 'POST', Object.assign({ role }, f)); if (d.error) return d.error; await loadAll(); return ''; },
   async adminSetPassword(id, password) { const d = await call('/api/users', 'PATCH', { id, password }); return d.error || ''; },
   async adminSetRole(id, role) { const d = await call('/api/users', 'PATCH', { id, role }); if (!d.error) await loadAll(); return d.error || ''; },
   async adminRemove(id) { const d = await call('/api/users', 'DELETE', { id }); if (!d.error) await loadAll(); return d.error || ''; }
@@ -168,7 +169,13 @@ function L_saveProfile(profile) {
   write(read().map((a) => (a.id === me.id ? Object.assign({}, a, { profile }) : a)));
   return '';
 }
-const LOCAL = { saveProfile: L_saveProfile, current: L_current, all: L_all, signUp: L_signUp, logIn: L_logIn, logOut: L_logOut, changePassword: L_changePassword, createAccount: L_createAccount, adminSetPassword: L_adminSetPassword, adminSetRole: L_adminSetRole, adminRemove: L_adminRemove };
+function L_saveAvatar(avatar) {
+  const me = L_current(); if (!me) return 'Log in first.';
+  if (!avatarOk(avatar)) return 'That picture is too big. Try another one.';
+  write(read().map((a) => (a.id === me.id ? Object.assign({}, a, { avatar: avatar || '' }) : a)));
+  return '';
+}
+const LOCAL = { saveAvatar: L_saveAvatar, saveProfile: L_saveProfile, current: L_current, all: L_all, signUp: L_signUp, logIn: L_logIn, logOut: L_logOut, changePassword: L_changePassword, createAccount: L_createAccount, adminSetPassword: L_adminSetPassword, adminSetRole: L_adminSetRole, adminRemove: L_adminRemove };
 const B = MODE === 'api' ? API : LOCAL;
 
 export function current() { return B.current(); }
@@ -187,3 +194,4 @@ export const adminSetPassword = (id, pw) => B.adminSetPassword(id, pw);
 export const adminSetRole = (id, r) => Promise.resolve(B.adminSetRole(id, r));
 export const adminRemove = (id) => Promise.resolve(B.adminRemove(id));
 export const saveProfile = (p) => Promise.resolve(B.saveProfile(p));
+export const saveAvatar = (a) => Promise.resolve(B.saveAvatar(a));

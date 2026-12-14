@@ -5,6 +5,7 @@ import { ClassSpace, DEFAULT_WORK } from './classroom.jsx';
 import { CoursesPage, TeacherPage, MyCourses, ProfileModal, CURRICULA, EXAMS, EXAM_LONG, gradeLabel, includesText, courseTabs, IncludesRow, MalzamaTab, YEAR_MS, extendPrice, fmtDay } from './catalog.jsx';
 import { setLang, getLang } from './i18n.js';
 import { AuthButton, AccountsAdmin } from './auth.jsx';
+import { NoteBell, NewsAdmin } from './notes.jsx';
 import { saveProfile } from './accounts.js';
 import { BrandMark } from './brand.jsx';
 import { HowItWorks, WHATSAPP, Icon, TeacherPhoto, TeachersSection, FeaturesFaq, Modals, TEACHERS, CourseThumb, HeroTeacher } from './home.jsx';
@@ -17,7 +18,7 @@ class Core extends React.Component {
       edCid: 'p1', edIdx: 4, edMsg: '', cueDraft: { time: '06:00', page: '25', qn: '2', prompt: '', opts: ['', '', '', ''], correct: '0', expl: '' },
       modal: null, codeDraft: '', codeMsg: '', codeOk: false, usedCodes: {}, tutor: [], tutorMsg: '', featOpen: 0, faqOpen: null,
       tutorDraft: { teacher: 'Omar Khalil', date: '', time: '17:00', mode: 'Online', note: '' },
-      posts: {}, postDraft: '', replyDraft: {}, classCid: null, classTab: 'posts', exams: {}, classMsg: '', qwork: JSON.parse(JSON.stringify(DEFAULT_WORK)), workOpen: null,
+      posts: {}, postDraft: '', replyDraft: {}, postOpen: null, noteSeen: {}, people: {}, adminNews: [{ id: 'n1', text: 'Welcome to Malazim! More IGCSE and IAL courses are coming in January.', at: Date.parse('2026-12-10T09:00:00Z'), by: 'malazim' }], classCid: null, classTab: 'posts', exams: {}, classMsg: '', qwork: JSON.parse(JSON.stringify(DEFAULT_WORK)), workOpen: null,
       classHw: { title: 'Integration practice', due: '2026-12-24', page: 'p.31, Q1–6', lesson: 'Lesson 6 · Integration' },
       classExam: { title: 'Unit mock · P1', when: '2027-01-09T10:00', mins: 90 },
       role: 'student', view: 'home', year: 12, cid: 'p1', bid: 'b12', ctab: 'lessons', q: '', fy: 'All',
@@ -471,7 +472,7 @@ class Core extends React.Component {
       liveReq: s.liveReq, liveBtn: s.live ? 'Live session scheduled' : 'Schedule live revision', scheduleLive: this.set({ live: true }),
       fuQueue, weak: [['Integration · P1', 12, 60], ['Normal distribution · S1', 7, 35], ['Inequalities · P1', 5, 25]].map(([name, n, w]) => ({ name, n: n + ' students', w: w + '%' })),
       requestLive: this.set({ liveReq: true }), liveReqLabel: s.liveReq ? 'Sent to the teacher' : 'Ask teacher for live revision',
-      aTabs: sm([['Accounts', 'accounts'], ['Catalogue', 'cat'], ['Bundle prices', 'prices'], ['Purchases', 'purch'], ['In-person bookings', 'book']], 'aTab'),
+      aTabs: sm([['Accounts', 'accounts'], ['News', 'news'], ['Catalogue', 'cat'], ['Bundle prices', 'prices'], ['Purchases', 'purch'], ['In-person bookings', 'book']], 'aTab'),
       atCat: s.aTab === 'cat', atPrices: s.aTab === 'prices', atPurch: s.aTab === 'purch', atBook: s.aTab === 'book',
       adminYears: years.map((y) => ({ title: y.title, qual: y.qual, live: courses.filter((c) => c.year === y.n && !c.soon).length, soon: courses.filter((c) => c.year === y.n && c.soon).length })),
       adminBundles: bundles.map((b) => ({ title: b.title, price: b.price, set: (e) => this.setState({ bp: Object.assign({}, this.state.bp, { [b.id]: e.target.value }) }) })),
@@ -504,6 +505,7 @@ export default class App extends Core {
         <button type="button" className="btn btn-sm btn-g" data-noi18n onClick={() => { setLang(getLang() === 'ar' ? 'en' : 'ar'); this.forceUpdate(); }} aria-label={getLang() === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'} style={S(`font-family: 'Readex Pro', sans-serif; font-weight: 600`)}>{getLang() === 'ar' ? 'English' : 'عربي'}</button>
         <button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ modal: 'code', codeMsg: '', codeOk: false })}>Activate code</button>
         <button type="button" className="btn btn-sm btn-g hide-s" aria-label="Search courses" onClick={goCourses} style={S(`color: #5B6478`)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span className="dsearch">Search</span></button>
+        {this.state.account ? <NoteBell app={this} /> : null}
         <AuthButton />
         {Object.keys(this.state.owned).length ? <button type="button" className="hide-s" aria-label="My account" onClick={goMy} style={S(`width: 34px; height: 34px; border-radius: 50%; background: #16223A; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500`)}>DS</button> : null}
       </div>
@@ -1214,6 +1216,7 @@ export default class App extends Core {
       <div className="stack" style={S(`gap: 6px`)}><h1 className="h1" style={S(`font-size: 40px`)}>Academy settings</h1></div>
       <div className="seg" role="tablist" aria-label="Admin sections">{(aTabs || []).map((t, _i) => <React.Fragment key={_i}><button type="button" role="tab" className={t.cls} onClick={t.go}>{t.label}</button></React.Fragment>)}</div>
       {this.state.aTab === 'accounts' ? <AccountsAdmin /> : null}
+      {this.state.aTab === 'news' ? <NewsAdmin app={this} /> : null}
       {(atCat) ? <>
         <div className="card scroll"><table className="tbl"><thead><tr><th>Year</th><th>Qualification</th><th>Live courses</th><th>Coming soon</th></tr></thead><tbody>{(adminYears || []).map((y, _i) => <React.Fragment key={_i}><tr><td>{y.title}</td><td>{y.qual}</td><td>{y.live}</td><td>{y.soon}</td></tr></React.Fragment>)}</tbody></table></div>
         <div className="card scroll"><table className="tbl"><thead><tr><th>Teacher</th><th>Courses</th><th>Materials</th></tr></thead><tbody>{(teachers || []).map((t, _i) => <React.Fragment key={_i}><tr><td>{t.name}</td><td>{t.units}</td><td>Videos · Study Guide · worksheets</td></tr></React.Fragment>)}</tbody></table></div>
