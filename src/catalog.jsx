@@ -183,7 +183,7 @@ export function CollectionCard({ app, c }) {
           <span className="muted" style={{ fontSize: 12.5 }}>{`${seen} of ${n} watched`}</span>
         </div>
       ) : null}
-      {owned && (s.until || {})[c.id] ? <span className="muted" style={{ fontSize: 12.5 }}>{'Access until ' + fmtDay(s.until[c.id])}</span> : null}
+      {owned && s.role !== 'admin' && (s.until || {})[c.id] ? <span className="muted" style={{ fontSize: 12.5 }}>{'Access until ' + fmtDay(s.until[c.id])}</span> : null}
       {ended ? <span className="muted" style={{ fontSize: 12.5 }}>{'Ended ' + fmtDay(s.expired[c.id])}</span> : null}
       <div className="row between" style={{ paddingTop: 12, borderTop: '1px solid #E3EAF3', fontSize: 14, marginTop: 'auto' }}>
         <span className="row" style={{ gap: 8 }}><TeacherPhoto name={c.teacher === 'To be announced' ? 'T B' : c.teacher} size="26px" /><span className="muted">{c.teacher}</span></span>

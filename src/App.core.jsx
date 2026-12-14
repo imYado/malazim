@@ -123,7 +123,7 @@ class Core extends React.Component {
       const owned = !!s.owned[c.id];
       return Object.assign({}, c, {
         qualLabel: EXAM_LONG[c.qual], yearLabel: gradeLabel(c), tierLabel: c.tier ? ' · ' + c.tier + ' tier' : '',
-        access: owned && s.until[c.id] ? 'Until ' + fmtDay(s.until[c.id]) : '1 year from purchase',
+        access: s.role === 'admin' ? 'Admin access' : owned && s.until[c.id] ? 'Until ' + fmtDay(s.until[c.id]) : '1 year from purchase',
         priceLabel: c.soon ? 'Coming soon' : owned ? 'Owned' : fmt(c.price),
         badge: c.soon ? 'Coming soon' : owned ? 'Owned' : c.qual, badgeCls: c.soon ? 'chip o' : owned ? 'chip d' : 'chip a',
         open: go('course', { cid: c.id, ctab: 'lessons', q: s.q })
@@ -165,16 +165,17 @@ class Core extends React.Component {
 
     // Navigation
     const isStudent = s.role === 'student';
+    const isAdminMode = s.role === 'admin';
     const enrolled = Object.keys(s.owned).length > 0;
-    const navDefs = isStudent
-      ? [['Home', 'home'], ['Courses', 'courses'], ['Bundles', 'bundles'], ['My courses', 'mycourses']].concat(enrolled ? [['Class', 'class']] : [])
-      : s.role === 'teacher' ? [['Teacher dashboard', 'teacher'], ['Class', 'class']] : s.role === 'follow' ? [['Follow-up queue', 'follow']] : [['Admin', 'admin']];
+    const navDefs = isStudent || isAdminMode
+      ? [['Home', 'home'], ['Courses', 'courses'], ['Bundles', 'bundles'], ['My courses', 'mycourses']].concat(enrolled || isAdminMode ? [['Class', 'class']] : [], isAdminMode ? [['Admin', 'admin']] : [])
+      : s.role === 'teacher' ? [['Teacher dashboard', 'teacher'], ['Class', 'class']] : [['Follow-up queue', 'follow']];
     const viewGroup = { course: 'courses', tutor: 'courses', bundle: 'bundles', checkout: 'courses', paid: 'mycourses', lesson: 'mycourses', tools: 'mycourses', my: 'mycourses' };
     const curNav = viewGroup[s.view] || s.view;
     const navs = navDefs.map(([label, v]) => ({ label, cls: curNav === v ? 'on' : '', go: go(v) }));
     const icons = { home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z', year: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', sections: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M15.5 8.5l-2 5-5 2 2-5z', courses: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5', class: 'M4 5h16v11H9l-5 4z M8 9h8 M8 12h5', teacher: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', my: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 3.6-7 8-7s8 3 8 7', bundles: 'M12 3l9 4.5-9 4.5-9-4.5z M3 12l9 4.5 9-4.5 M3 16.5l9 4.5 9-4.5' };
     icons.mycourses = icons.my || icons.courses; icons.bundles = icons.bundles || icons.courses;
-    const mtabs = (isStudent ? [['Home', 'home'], ['Courses', 'courses'], ['My courses', 'mycourses']].concat(Object.keys(s.owned).length ? [['Class', 'class']] : [], [['Bundles', 'bundles']]) : s.role === 'teacher' ? [['Dashboard', 'teacher'], ['Class', 'class']] : []).map(([label, v]) => ({ label, icon: icons[v], cls: curNav === v ? 'on' : '', go: go(v) }));
+    const mtabs = (isStudent || isAdminMode ? [['Home', 'home'], ['Courses', 'courses'], ['My courses', 'mycourses']].concat(Object.keys(s.owned).length ? [['Class', 'class']] : [], isAdminMode ? [['Admin', 'admin']] : [['Bundles', 'bundles']]) : s.role === 'teacher' ? [['Dashboard', 'teacher'], ['Class', 'class']] : []).map(([label, v]) => ({ label, icon: icons[v], cls: curNav === v ? 'on' : '', go: go(v) }));
     const roles = [['Student', 'student', 'home'], ['Teacher', 'teacher', 'teacher'], ['Follow-up', 'follow', 'follow'], ['Admin', 'admin', 'admin']].map(([label, r, v]) => ({ label, cls: s.role === r ? 'on' : '', go: () => this.state.account && this.state.account.role === 'admin' && this.setState({ role: r, view: v }) }));
 
     // Course page
@@ -193,7 +194,7 @@ class Core extends React.Component {
     });
     const c0 = Object.assign({}, cc, {
       isOwned: owned, notOwned: !owned, canBuy: !owned && !s.expired[cc.id] && !cc.soon, isExpired: !owned && !!s.expired[cc.id],
-      untilText: owned ? 'Access until ' + fmtDay(s.until[cc.id]) : '', endedText: s.expired[cc.id] ? 'Your access ended on ' + fmtDay(s.expired[cc.id]) + '.' : '',
+      untilText: s.role === 'admin' ? 'Admin access to every course' : owned ? 'Access until ' + fmtDay(s.until[cc.id]) : '', canExtend: owned && s.role !== 'admin', endedText: s.expired[cc.id] ? 'Your access ended on ' + fmtDay(s.expired[cc.id]) + '.' : '',
       extendLabel: (owned ? 'Extend 1 more year · ' : 'Renew for 1 year · ') + fmt(extendPrice(cc)), extend: () => this.setState({ cart: [{ kind: 'extend', id: cc.id, ip: {} }], view: 'checkout' }), isSoon: cc.soon, hasFree: cc.id === 'p1',
       priceText: fmt(cc.price), lessonList,
       ipLabel: owned ? (hasIP ? 'Added' : 'Not added · IQD 50,000') : 'Optional · IQD 50,000',
@@ -503,11 +504,13 @@ export default class App extends Core {
       </nav>
       <div style={S(`display: flex; align-items: center; gap: 8px; flex-shrink: 0`)}>
         <button type="button" className="btn btn-sm btn-g" data-noi18n onClick={() => { setLang(getLang() === 'ar' ? 'en' : 'ar'); this.forceUpdate(); }} aria-label={getLang() === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'} style={S(`font-family: 'Readex Pro', sans-serif; font-weight: 600`)}>{getLang() === 'ar' ? 'English' : 'عربي'}</button>
-        <button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ modal: 'code', codeMsg: '', codeOk: false })}>Activate code</button>
-        <button type="button" className="btn btn-sm btn-g hide-s" aria-label="Search courses" onClick={goCourses} style={S(`color: #5B6478`)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span className="dsearch">Search</span></button>
+        {this.state.role !== 'admin' ? <button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ modal: 'code', codeMsg: '', codeOk: false })}>Activate code</button> : null}
+        <button type="button" className="btn btn-sm btn-g hide-s" aria-label="Search courses" onClick={goCourses} style={S(`color: #5B6478`)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>{this.state.role !== 'admin' ? <span className="dsearch">Search</span> : null}</button>
         {this.state.account ? <NoteBell app={this} /> : null}
         <AuthButton />
-        {Object.keys(this.state.owned).length ? <button type="button" className="hide-s" aria-label="My account" onClick={goMy} style={S(`width: 34px; height: 34px; border-radius: 50%; background: #16223A; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500`)}>DS</button> : null}
+        {this.state.account && this.state.account.role === 'admin' ? <div className="seg modesw" role="tablist" aria-label="Use the site as">
+          {[['admin', 'Admin'], ['student', 'Student']].map(([r, l]) => <button key={r} type="button" role="tab" aria-selected={(this.state.role === 'admin') === (r === 'admin')} className={(this.state.role === 'admin') === (r === 'admin') ? 'on' : ''} onClick={() => this.setState({ role: r, view: r === 'admin' ? 'admin' : 'home' })}>{l}</button>)}
+        </div> : null}
       </div>
     </div>
   </header>
@@ -710,8 +713,8 @@ export default class App extends Core {
             <span className="chip d" style={S(`align-self: flex-start`)}>Owned</span>
             <p className="muted" style={S(`font-size: 14px`)}>Your lessons, homework and exams are below.</p>
             <p style={S(`font-size: 14px; font-weight: 500`)}>{c0.untilText}</p>
-            <button type="button" className="btn btn-w" onClick={c0.extend}>{c0.extendLabel}</button>
-            <p className="muted" style={S(`font-size: 12.5px`)}>Extending adds a year to your current end date, so you don't lose any days.</p>
+            {c0.canExtend ? <><button type="button" className="btn btn-w" onClick={c0.extend}>{c0.extendLabel}</button>
+            <p className="muted" style={S(`font-size: 12.5px`)}>Extending adds a year to your current end date, so you don't lose any days.</p></> : null}
           </> : null}
           {(c0.isExpired) ? <>
             <span className="chip o" style={S(`align-self: flex-start`)}>Expired</span>

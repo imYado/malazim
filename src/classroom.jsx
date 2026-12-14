@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { UserAvatar, fullName, personOf, meU, slug, rememberMe, classPosts, seedPosts, ago, MENTION_RE } from './people.jsx';
+import { UserAvatar, fullName, personOf, meU, slug, rememberMe, classPosts, classIds, ago, MENTION_RE } from './people.jsx';
 import { all } from './accounts.js';
 import { QuestionView, QuestionEditor, newQuestion, validate, tidy, grade, ptsOf, isAnswered, keyAnswer, qLabel, qType, QTYPES } from './questions.jsx';
 
@@ -63,9 +63,10 @@ export function ClassSpace({ app }) {
   const s = app.state;
   const set = (o) => app.setState(o);
   const all = app.data().courses;
-  const teacher = s.role === 'teacher';
-  const teamIds = teacher ? ['p1', 'p3'] : Object.keys(s.owned);
-  const me = teacher ? { who: teacherName(app), role: 'teacher', u: meU(app) } : { who: studentName(app), role: 'student', u: meU(app) };
+  const admin = s.role === 'admin';
+  const teacher = s.role === 'teacher' || admin; // admins can do everything a teacher can, in every class
+  const teamIds = classIds(app);
+  const me = teacher ? { who: teacherName(app), role: admin ? 'admin' : 'teacher', u: meU(app) } : { who: studentName(app), role: 'student', u: meU(app) };
   const ME_STUDENT = studentName(app);
   if (!teamIds.length) {
     return (
@@ -95,7 +96,7 @@ export function ClassSpace({ app }) {
         </div>
         <div className="stack" style={{ gap: 16, minWidth: 0 }}>
           <div className="card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div className="row between"><div className="stack" style={{ gap: 2 }}><h2 className="h3" style={{ fontSize: 22 }}>{c.title}</h2><span className="muted" style={{ fontSize: 13 }}>{c.code} · {c.teacher}</span></div>{!teacher && <button type="button" className="btn btn-sm btn-w" onClick={() => set({ view: 'course', cid, ctab: 'lessons' })}>Open lessons</button>}</div>
+            <div className="row between"><div className="stack" style={{ gap: 2 }}><h2 className="h3" style={{ fontSize: 22 }}>{c.title}</h2><span className="muted" style={{ fontSize: 13 }}>{c.code} · {c.teacher}</span></div>{(!teacher || admin) && <button type="button" className="btn btn-sm btn-w" onClick={() => set({ view: 'course', cid, ctab: 'lessons' })}>Open lessons</button>}</div>
             <div className="seg" role="tablist" aria-label="Class">{tabs.map(([k, l, n]) => <button key={k} type="button" role="tab" className={tab === k ? 'on' : ''} onClick={() => set({ classTab: k, workOpen: null, classMsg: '', postOpen: null })}>{l}{n ? <span className="tabn">{n}</span> : null}</button>)}</div>
           </div>
           {tab === 'posts' && <Board app={app} cid={cid} c={c} me={me} teacher={teacher} />}
@@ -237,7 +238,7 @@ function Board({ app, cid, c, me, teacher }) {
   const Who = ({ u, role, at, edited, kind, pinned, poll, small }) => (
     <div className="row" style={{ gap: 6, rowGap: 2, minWidth: 0 }}>
       <bdi data-noi18n style={{ fontWeight: 600, fontSize: small ? 13.5 : 15 }}>{name(u)}</bdi>
-      {role === 'teacher' && <span className="chip a">Teacher</span>}{kind && <span className="chip">{kind}</span>}{poll && <span className="chip o">Poll</span>}
+      {role === 'teacher' && <span className="chip a">Teacher</span>}{role === 'admin' && <span className="chip a">Admin</span>}{kind && <span className="chip">{kind}</span>}{poll && <span className="chip o">Poll</span>}
       <span className="muted" style={{ fontSize: 12.5 }}>{pinned ? 'Pinned' : ago(at)}</span>
       {edited ? <span className="muted" style={{ fontSize: 12.5 }}>(edited)</span> : null}
     </div>
@@ -258,9 +259,9 @@ function Board({ app, cid, c, me, teacher }) {
   const LikeBtn = ({ x, onClick, id }) => {
     const n = nLikes(x); const on = !!(x.likes || {})[me.u];
     return (
-      <span className="row" style={{ gap: 2 }}>
-        <button type="button" className={'actb' + (on ? ' liked' : '')} aria-pressed={on} aria-label={on ? 'Unlike' : 'Like'} onClick={onClick}><Heart on={on} /><span>{on ? 'Liked' : 'Like'}</span></button>
-        {n ? <button type="button" className="actb num" aria-label="See who liked this" onClick={() => setLikers(likers === id ? null : id)}>{n}</button> : null}
+      <span className="row" style={{ gap: 0 }}>
+        <button type="button" className={'icob' + (on ? ' liked' : '')} aria-pressed={on} aria-label={on ? 'Unlike' : 'Like'} onClick={onClick}><Heart on={on} /></button>
+        {n ? <button type="button" className={'icob num' + (on ? ' liked' : '')} aria-label="See who liked this" onClick={() => setLikers(likers === id ? null : id)}>{n}</button> : null}
       </span>
     );
   };
@@ -270,10 +271,11 @@ function Board({ app, cid, c, me, teacher }) {
       {Object.entries(x.likes || {}).sort((a, b) => b[1] - a[1]).map(([u]) => <span key={u} className="row" style={{ gap: 8 }}><UserAvatar p={person(u)} size={22} /><span data-noi18n style={{ fontSize: 13.5 }}>{name(u)}</span><bdi dir="ltr" data-noi18n className="muted" style={{ fontSize: 12 }}>@{u}</bdi></span>)}
     </div>
   );
-  const canDel = (x) => !x.pinned && (x.u === me.u || teacher);
+  const isAdmin = me.role === 'admin';
+  const canDel = (x) => (!x.pinned || isAdmin) && (x.u === me.u || teacher);
   const Tools = ({ x, isPost, pid }) => (
     <span className="row" style={{ gap: 2, marginInlineStart: 'auto' }}>
-      {x.u === me.u && !x.pinned ? <button type="button" className="actb" onClick={() => { setEdit({ id: x.id, text: x.text }); setAsk(null); }}>Edit</button> : null}
+      {(x.u === me.u && !x.pinned) || isAdmin ? <button type="button" className="actb" onClick={() => { setEdit({ id: x.id, text: x.text }); setAsk(null); }}>Edit</button> : null}
       {canDel(x) ? <button type="button" className="actb" onClick={() => setAsk(x.id)}>{x.u === me.u ? 'Delete' : 'Remove'}</button> : null}
     </span>
   );
@@ -335,7 +337,7 @@ function Board({ app, cid, c, me, teacher }) {
           {p.poll ? PollView({ p: p }) : null}
           <div className="row actrow" style={{ gap: 2 }}>
             {LikeBtn({ x: p, id: p.id, onClick: () => upPost(p.id, (q) => Object.assign({}, q, { likes: toggle(q.likes) })) })}
-            <span className="actb" style={{ cursor: 'default' }}><Bubble /><span>{`${p.comments.length} comment${p.comments.length === 1 ? '' : 's'}`}</span></span>
+            <span className="icob" style={{ cursor: 'default' }} aria-label="Comments"><Bubble /><span className="num">{p.comments.length}</span></span>
             {Tools({ x: p, isPost: true })}
           </div>
           {ask === p.id ? Confirm({ yes: () => delPost(p.id) }) : null}
@@ -398,7 +400,7 @@ function Board({ app, cid, c, me, teacher }) {
                 {p.poll ? PollView({ p: p }) : null}
                 <div className="row actrow" style={{ gap: 2 }}>
                   {LikeBtn({ x: p, id: p.id, onClick: () => upPost(p.id, (q) => Object.assign({}, q, { likes: toggle(q.likes) })) })}
-                  <button type="button" className="actb" onClick={() => go(p.id)}><Bubble /><span>{p.comments.length ? `${p.comments.length} comment${p.comments.length === 1 ? '' : 's'}` : 'Comment'}</span></button>
+                  <button type="button" className="icob" aria-label="Comments" onClick={() => go(p.id)}><Bubble /><span className="num">{p.comments.length}</span></button>
                   {Tools({ x: p, isPost: true })}
                 </div>
                 {ask === p.id ? Confirm({ yes: () => delPost(p.id) }) : null}

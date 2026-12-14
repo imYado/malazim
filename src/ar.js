@@ -332,6 +332,7 @@ const D = {
   'News': 'الأخبار', 'Send news to everyone': 'أرسل خبرًا للجميع', "New courses, offers or changes. It shows in every student's and teacher's notifications.": 'دورات جديدة أو عروض أو تغييرات. يظهر في إشعارات كل طالب ومدرّس.',
   'e.g. New IGCSE Physics course is live!': 'مثلًا: دورة فيزياء IGCSE الجديدة متاحة الآن!', 'Send news': 'أرسل الخبر', 'No news sent yet.': 'لم تُرسل أي أخبار بعد.',
   'Welcome to Malazim! More IGCSE and IAL courses are coming in January.': 'أهلًا بك في ملازم! دورات IGCSE و IAL جديدة قادمة في كانون الثاني.',
+  'Admin access': 'وصول الإدارة', 'Admin access to every course': 'وصول الإدارة لكل الدورات', 'Use the site as': 'استخدم الموقع كـ',
 };
 
 const MON = { Jan: 'كانون الثاني', Feb: 'شباط', Mar: 'آذار', Apr: 'نيسان', May: 'أيار', Jun: 'حزيران', Jul: 'تموز', Aug: 'آب', Sep: 'أيلول', Oct: 'تشرين الأول', Nov: 'تشرين الثاني', Dec: 'كانون الأول' };

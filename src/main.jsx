@@ -7,20 +7,22 @@ import { current, subscribe, saveProfile } from './accounts.js';
 import { checkAccess, ALL_EXAMS } from './catalog.jsx';
 
 // Who may see what: logged-out visitors and students see student pages; teachers their own tools; admins everything.
-const HOME_OF = { student: 'home', teacher: 'teacher', follow: 'follow', admin: 'admin' };
+const HOME_OF = { student: 'home', teacher: 'teacher', follow: 'follow', admin: 'home' };
+// Admin mode: every live course is open. The test-student purchases are kept aside and come back in student mode.
+export const ADMIN_UNTIL = 4102444800000;
 const allowed = (acc, role) => role === 'student' || (!!acc && (acc.role === 'admin' || acc.role === role));
 const baseRole = (acc) => (acc ? acc.role : 'student');
 function guard(o, acc) {
   // o has view (and maybe role); returns a safe { view, role }
   let role = o.role || 'student'; let view = o.view;
-  if (['teacher', 'follow', 'admin'].includes(view)) { if (allowed(acc, view)) role = view; else { role = baseRole(acc); view = HOME_OF[role]; } }
+  if (['teacher', 'follow', 'admin'].includes(view) && !(view === 'admin' && role === 'admin')) { if (allowed(acc, view)) role = view; else { role = baseRole(acc); view = HOME_OF[role]; } }
   if (!allowed(acc, role)) { role = baseRole(acc); view = HOME_OF[role]; }
   return { view, role };
 }
 
 const SAVE_KEY = 'academy-demo-v1';
 const SAVED = ['role', 'owned', 'until', 'expired', 'ip', 'hw', 'exStatus', 'a1', 'a2', 'a3', 'a4', 'mk', 'exFb', 'book', 'staff', 't', 'qDone', 'bms',
-  'tasks', 'fu', 'live', 'liveReq', 'helpSent', 'helpText', 'purchases', 'bp', 'sitting', 'arabic', 'parent', 'nh', 'nhPosted', 'lastPaid', 'pos', 'cues', 'cueDone', 'lessonSel', 'posts', 'exams', 'qwork', 'watched', 'profile', 'cf', 'tutor', 'usedCodes', 'noteSeen', 'adminNews', 'people'];
+  'tasks', 'fu', 'live', 'liveReq', 'helpSent', 'helpText', 'purchases', 'bp', 'sitting', 'arabic', 'parent', 'nh', 'nhPosted', 'lastPaid', 'pos', 'cues', 'cueDone', 'lessonSel', 'posts', 'exams', 'qwork', 'watched', 'profile', 'cf', 'tutor', 'usedCodes', 'noteSeen', 'adminNews', 'people', 'stuState'];
 const VIEWS = ['home', 'year', 'sections', 'courses', 'course', 'bundle', 'lesson', 'checkout', 'paid', 'bundles', 'my', 'tools', 'teacher', 'follow', 'admin', 'class', 'faq', 'tutor', 'mycourses'];
 
 function fromHash() {
@@ -48,6 +50,7 @@ class Site extends App {
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
       if (saved) Object.assign(this.state, saved);
+      if (!saved || !saved.role) { const a = current(); if (a && a.role === 'admin') this.state.role = 'admin'; } // admins start in admin mode
       this.state.vurl = JSON.parse(localStorage.getItem(SAVE_KEY + '-v') || '{}');
     } catch (e) { /* storage unavailable */ }
     { // forget collections and exams that are no longer offered
@@ -61,14 +64,15 @@ class Site extends App {
     this.state.playing = false; this.state.activeCue = null;
     this.state.account = current();
     Object.assign(this.state, guard(this.state, this.state.account));
-    if (this.state.role !== 'student' && this.state.view !== 'class' && this.state.view !== this.state.role) this.state.view = HOME_OF[this.state.role];
+    Object.assign(this.state, this.modeSwap({ role: 'student' }, this.state));
+    if (!['student', 'admin'].includes(this.state.role) && this.state.view !== 'class' && this.state.view !== this.state.role) this.state.view = HOME_OF[this.state.role];
   }
   componentDidMount() {
     super.componentDidMount();
     this.onPop = () => { const h = fromHash(); this.setState(Object.assign(h, guard(Object.assign({ role: this.state.role }, h), this.state.account)), () => { const t = toHash(this.state); if (window.location.hash !== t) window.history.replaceState(null, '', t); }); };
     this.unsub = subscribe((acc) => {
       const role = baseRole(acc);
-      const keep = role === 'student' && !['teacher', 'follow', 'admin'].includes(this.state.view);
+      const keep = (role === 'student' && !['teacher', 'follow', 'admin'].includes(this.state.view)) || (role === 'admin' && !['teacher', 'follow'].includes(this.state.view));
       const o = { account: acc, role, view: keep ? this.state.view : HOME_OF[role] };
       // students: use the grade and exams saved on the account, or ask for them once
       if (acc && acc.role === 'student') {
@@ -91,8 +95,23 @@ class Site extends App {
     window.removeEventListener('langchange', this.onLang);
     window.removeEventListener('malazim-profile', this.onAskProfile);
   }
+  // Entering admin mode opens every course; leaving it brings back the test student's own purchases.
+  modeSwap(prev, s) {
+    const wasA = prev.role === 'admin'; const isA = s.role === 'admin';
+    if (isA && !s.stuState) {
+      const owned = {}; const until = {};
+      this.data().courses.filter((c) => !c.soon).forEach((c) => { owned[c.id] = true; until[c.id] = ADMIN_UNTIL; });
+      return { stuState: { owned: s.owned, until: s.until, expired: s.expired, ip: s.ip }, owned, until, expired: {}, ip: {} };
+    }
+    if (!isA && (wasA || s.stuState)) {
+      const b = s.stuState || {};
+      return { stuState: null, owned: b.owned || {}, until: b.until || {}, expired: b.expired || {}, ip: b.ip || {} };
+    }
+    return null;
+  }
   componentDidUpdate(prevProps, prev) {
     const s = this.state;
+    if (prev.role !== s.role) { const o = this.modeSwap(prev, s); if (o) this.setState(o); }
     const h = toHash(s);
     if (h !== toHash(prev) && h !== window.location.hash) window.history.pushState(null, '', h);
     if (s.view !== prev.view || s.cid !== prev.cid || s.bid !== prev.bid || s.year !== prev.year) window.scrollTo({ top: 0 });

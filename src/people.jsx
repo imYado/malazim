@@ -114,7 +114,7 @@ export const classPosts = (app, cid) => {
   const c = app.data().courses.find((x) => x.id === cid);
   return ((app.state.posts || {})[cid] || (c ? seedPosts(cid, c) : [])).map(normPost);
 };
-export const classIds = (app) => (app.state.role === 'teacher' ? ['p1', 'p3'] : Object.keys(app.state.owned || {}));
+export const classIds = (app) => (app.state.role === 'teacher' ? ['p1', 'p3'] : app.state.role === 'admin' ? app.data().courses.filter((c) => !c.soon).map((c) => c.id) : Object.keys(app.state.owned || {}));
 
 export function ago(at) {
   const d = Date.now() - at;
