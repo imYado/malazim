@@ -676,3 +676,10 @@ html{background:var(--bg);touch-action:manipulation;-webkit-text-size-adjust:100
 .hv-min .hv-bar{inset-inline:4%;bottom:0;height:3px;background:rgba(255,255,255,.14)}
 .hv-min .hv-bar i{background:#F08A4B}
 @media (max-width:640px){.hv-min .hv-teacher{inset-inline-start:21%}}
+/* header wordmark: light and dark versions; the face alone on small phones */
+.wordmark{display:flex;align-items:center}
+.wordmark img{display:block;height:32px;width:auto}
+.wordmark .wm-dark,.wordmark .wm-face{display:none}
+html.dark .wordmark .wm-light{display:none}
+html.dark .wordmark .wm-dark{display:block}
+@media (max-width:480px){.wordmark .wm-light,html.dark .wordmark .wm-dark{display:none}.wordmark .wm-face{display:block;height:34px}}
