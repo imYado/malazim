@@ -5,6 +5,8 @@ import './styles.css';
 import { initLang } from './i18n.js';
 import { applyTheme } from './theme.js';
 applyTheme();
+// no pinch zoom on phones (iOS ignores user-scalable=no)
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 import { current, subscribe, saveProfile } from './accounts.js';
 import { checkAccess, ALL_EXAMS } from './catalog.jsx';
 

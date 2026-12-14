@@ -499,7 +499,7 @@ export default class App extends Core {
     <div className="wrap" style={S(`height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px`)}>
       <button type="button" onClick={goHome} style={S(`display: flex; align-items: center; gap: 9px; flex-shrink: 0; height: 40px`)}>
         <BrandMark />
-        <span style={S(`font-family: Archivo, Arial, sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.03em`)}>Malazim</span>
+        <span className="brandtxt" style={S(`font-family: Archivo, Arial, sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.03em`)}>Malazim</span>
       </button>
       <nav className="dnav" style={S(`display: flex; gap: 2px; min-width: 0`)}>
         {(navs || []).map((n, _i) => <React.Fragment key={_i}>

@@ -656,3 +656,14 @@ html.dark .note.warn{background:#33270F}
 html.dark .noteic{background:#4A3416}
 html.dark .sg{color:#16223A}
 html.dark .sg h1,html.dark .sg h2,html.dark .sg h3,html.dark .sg h4{color:#16223A}
+html{background:var(--bg);touch-action:manipulation;-webkit-text-size-adjust:100%}
+@media (max-width:640px){.inp,.field input,.hsearch input,select,textarea{font-size:16px}}
+/* phone header: everything fits on one line */
+@media (max-width:480px){
+  .hdr .wrap{padding-inline:12px}
+  .brandtxt{display:none}
+  .hdr .btn-sm{height:34px;padding:0 10px}
+  .modesw button{padding:0 9px;font-size:12.5px;height:28px}
+  .hdr .wrap>div:last-child{gap:6px!important}
+}
+@media (max-width:380px){.hdr .wrap>div:last-child{gap:4px!important}.modesw button{padding:0 7px;font-size:12px}.hdr .btn-sm{padding:0 8px}}
