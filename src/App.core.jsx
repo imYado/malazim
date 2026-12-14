@@ -1,6 +1,7 @@
 import React from 'react';
 import { S } from './style.js';
-import { CoursePlayer, LessonEditor, DEFAULT_CUES } from './extra.jsx';
+import { CoursePlayer, DEFAULT_CUES } from './extra.jsx';
+import { TeachPage } from './teach.jsx';
 import { ClassSpace, DEFAULT_WORK } from './classroom.jsx';
 import { CoursesPage, TeacherPage, MyCourses, ProfileModal, CURRICULA, EXAMS, EXAM_LONG, gradeLabel, includesText, courseTabs, IncludesRow, MalzamaTab, YEAR_MS, extendPrice, fmtDay } from './catalog.jsx';
 import { setLang, getLang } from './i18n.js';
@@ -36,7 +37,7 @@ class Core extends React.Component {
       exStatus: 'ready', exLeft: 1200, a1: null, a2: null, a3: '', a4: [], exSaved: 'Not saved yet', exConfirm: false,
       mk: { q3: 5, q4: 2 }, exFb: 'Good differentiation. Integration needs work: in Q4 the power of x⁻² should rise to x⁻¹.',
       book: {}, staff: {}, staffDraft: {},
-      tTab: 'subs', rev: null, nh: { title: 'Integration practice', due: '2026-12-24', page: 'p.31, Q1–6', lesson: 'Lesson 6 · Integration' }, nhPosted: false,
+      tTab: 'lessons', rev: null, nh: { title: 'Integration practice', due: '2026-12-24', page: 'p.31, Q1–6', lesson: 'Lesson 6 · Integration' }, nhPosted: false,
       liveReq: false, live: false, fu: {}, tasks: [],
       aTab: 'accounts', bp: {},
       tool: 'mistakes', fresh: null, sitting: 'May/June 2027', diag: false, wl: null, arabic: false, parent: false
@@ -170,15 +171,15 @@ class Core extends React.Component {
     const isAdminMode = s.role === 'admin';
     const enrolled = Object.keys(s.owned).length > 0;
     const navDefs = isStudent || isAdminMode
-      ? [['Home', 'home'], ['Courses', 'courses'], ['My courses', 'mycourses']].concat(enrolled || isAdminMode ? [['Class', 'class']] : [], isAdminMode ? [['Admin', 'admin']] : [])
-      : s.role === 'teacher' ? [['Teacher dashboard', 'teacher'], ['Class', 'class']] : [['Follow-up queue', 'follow']];
+      ? [['Home', 'home'], ['Courses', 'courses'], ['My courses', 'mycourses']].concat(enrolled || isAdminMode ? [['Class', 'class']] : [], isAdminMode ? [['Teaching', 'teacher'], ['Admin', 'admin']] : [])
+      : s.role === 'teacher' ? [['Teaching', 'teacher'], ['Class', 'class']] : [['Follow-up queue', 'follow']];
     const viewGroup = { course: 'courses', tutor: 'courses', bundle: 'courses', checkout: 'courses', paid: 'mycourses', lesson: 'mycourses', tools: 'mycourses', my: 'mycourses' };
     const curNav = viewGroup[s.view] || s.view;
     const unreadN = (s.view === 'class' || navDefs.some(([, v]) => v === 'class')) ? unread(this).total : 0;
     const navs = navDefs.map(([label, v]) => ({ label, dot: v === 'class' && unreadN > 0, cls: curNav === v ? 'on' : '', go: go(v) }));
     const icons = { home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z', year: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', sections: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M15.5 8.5l-2 5-5 2 2-5z', courses: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5', class: 'M4 5h16v11H9l-5 4z M8 9h8 M8 12h5', teacher: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', my: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 3.6-7 8-7s8 3 8 7', bundles: 'M12 3l9 4.5-9 4.5-9-4.5z M3 12l9 4.5 9-4.5 M3 16.5l9 4.5 9-4.5' };
     icons.mycourses = icons.my || icons.courses; icons.bundles = icons.bundles || icons.courses;
-    const mtabs = (isStudent || isAdminMode ? [['Home', 'home'], ['Courses', 'courses'], ['My courses', 'mycourses']].concat(Object.keys(s.owned).length ? [['Class', 'class']] : [], isAdminMode ? [['Admin', 'admin']] : []) : s.role === 'teacher' ? [['Dashboard', 'teacher'], ['Class', 'class']] : []).map(([label, v]) => ({ label, icon: icons[v], dot: v === 'class' && unreadN > 0, cls: curNav === v ? 'on' : '', go: go(v) }));
+    const mtabs = (isStudent || isAdminMode ? [['Home', 'home'], ['Courses', 'courses'], ['My courses', 'mycourses']].concat(Object.keys(s.owned).length ? [['Class', 'class']] : [], isAdminMode ? [['Teaching', 'teacher'], ['Admin', 'admin']] : []) : s.role === 'teacher' ? [['Teaching', 'teacher'], ['Class', 'class']] : []).map(([label, v]) => ({ label, icon: icons[v], dot: v === 'class' && unreadN > 0, cls: curNav === v ? 'on' : '', go: go(v) }));
     const roles = [['Student', 'student', 'home'], ['Teacher', 'teacher', 'teacher'], ['Follow-up', 'follow', 'follow'], ['Admin', 'admin', 'admin']].map(([label, r, v]) => ({ label, cls: s.role === r ? 'on' : '', go: () => this.state.account && this.state.account.role === 'admin' && this.setState({ role: r, view: v }) }));
 
     // Course page
@@ -507,7 +508,7 @@ export default class App extends Core {
       </nav>
       <div style={S(`display: flex; align-items: center; gap: 8px; flex-shrink: 0`)}>
         <button type="button" className="btn btn-sm btn-g" data-noi18n onClick={() => { setLang(getLang() === 'ar' ? 'en' : 'ar'); this.forceUpdate(); }} aria-label={getLang() === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'} style={S(`font-family: 'Readex Pro', sans-serif; font-weight: 600`)}>{getLang() === 'ar' ? 'English' : 'عربي'}</button>
-        {this.state.role !== 'admin' ? <button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ modal: 'code', codeMsg: '', codeOk: false })}>Activate code</button> : null}
+        {this.state.role === 'student' ? <button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ modal: 'code', codeMsg: '', codeOk: false })}>Activate code</button> : null}
         
         {this.state.account ? <NoteBell app={this} /> : null}
         <AuthButton />
@@ -1146,20 +1147,16 @@ export default class App extends Core {
   </> : null}
 
   {/* ============ TEACHER ============ */}
-  {(isTeacher) ? <>
-    <section className="sec" style={S(`padding-top: 36px`)}>
-      <div className="row between"><div className="stack" style={S(`gap: 6px`)}><h1 className="h1" style={S(`font-size: 40px`)}>P1 · Pure Mathematics 1</h1><span className="muted" style={S(`font-size: 14px`)}>Teacher dashboard · Omar Khalil</span></div></div>
-      {(liveReq) ? <><div className="card row between" style={S(`padding: 14px 18px`)}><span style={S(`font-size: 14px`)}><b style={S(`font-weight: 500`)}>Follow-up team:</b> many students are stuck on Integration.</span><button type="button" className="btn btn-sm btn-p" onClick={scheduleLive}>{liveBtn}</button></div></> : null}
-      <div className="seg" role="tablist" aria-label="Teacher sections">{(tTabs || []).map((t, _i) => <React.Fragment key={_i}><button type="button" role="tab" className={t.cls} onClick={t.go}>{t.label}</button></React.Fragment>)}</div>
-
-      {(ttSubs) ? <>
+  {(isTeacher) ? <TeachPage app={this}
+    banner={liveReq ? <div className="row between" style={S(`padding: 10px 0; border-bottom: 1px solid #E3EAF3`)}><span style={S(`font-size: 14px`)}><b style={S(`font-weight: 500`)}>Follow-up team:</b> many students are stuck on Integration.</span><button type="button" className="btn btn-sm btn-p" onClick={scheduleLive}>{liveBtn}</button></div> : null}
+    marking={<>
         <div className="split">
-          <div className="card list">
+          <div className="list tmark">
             {(subs || []).map((s, _i) => <React.Fragment key={_i}>
               <button type="button" className="li" onClick={s.open} style={S(`width: 100%`)}><div className="stack" style={S(`gap: 3px`)}><span style={S(`font-weight: 500`)}>{s.title}</span><span className="muted" style={S(`font-size: 13px`)}>{s.who}</span></div><span className={s.cls}>{s.st}</span></button>
             </React.Fragment>)}
           </div>
-          <div className="card pad stack" style={S(`gap: 14px`)}>
+          <div className="stack" style={S(`gap: 14px`)}>
             {(revExam) ? <>
               <h3 className="h3">Chapter test · Demo Student</h3>
               {(revRows || []).map((r, _i) => <React.Fragment key={_i}>
@@ -1182,24 +1179,7 @@ export default class App extends Core {
             {(revNone) ? <><p className="muted">{revHint}</p></> : null}
           </div>
         </div>
-      </> : null}
-
-      {(ttCreate) ? <>
-        <div className="card pad stack" style={S(`gap: 12px; max-width: 640px; align-items: flex-start`)}>
-          <h3 className="h3">Homework and exams are made in your class</h3>
-          <p className="muted">Use the maker to build digital homework or a timed exam with multiple choice, connect, fill the blanks and written questions. It is announced on the class board when you publish.</p>
-          <div className="row"><button type="button" className="btn btn-p" onClick={() => this.setState({ view: 'class', classCid: 'p1', classTab: 'homework', workOpen: 'new-homework' })}>New homework</button><button type="button" className="btn btn-w" onClick={() => this.setState({ view: 'class', classCid: 'p1', classTab: 'exams', workOpen: 'new-exam' })}>New exam</button></div>
-        </div>
-      </> : null}
-
-      {(ttCourses) ? <>
-        <div className="g3">
-          {(tCourses || []).map((c, _i) => <React.Fragment key={_i}><div className="card pad stack" style={S(`gap: 8px`)}><span className="chip" style={S(`align-self: flex-start`)}>{c.code}</span><h3 className="h3">{c.title}</h3><span className="muted" style={S(`font-size: 14px`)}>{c.meta}</span></div></React.Fragment>)}
-        </div>
-      </> : null}
-      {ttCues ? <LessonEditor app={this} /> : null}
-    </section>
-  </> : null}
+    </>} /> : null}
 
   {/* ============ FOLLOW-UP ============ */}
   {(isFollow) ? <>

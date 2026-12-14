@@ -350,6 +350,32 @@ const D = {
   'Includes the Grade 9 course with all its worksheets and chapter tests.': 'تشمل دورة الصف التاسع مع كل أوراق العمل واختبارات الفصول.', 'Includes the Grade 10 course, the revision Study Guide and timed mocks.': 'تشمل دورة الصف العاشر وملزمة المراجعة والامتحانات التجريبية.',
   'Grade 9 and Grade 10 materials for the same subject and specification (4MA1 Higher).': 'مواد الصفين التاسع والعاشر لنفس المادة والمنهج (4MA1 المستوى الأعلى).', 'Grades 9–10': 'الصفان 9–10', 'Higher-tier specialist for Grades 9–10.': 'متخصصة في المستوى الأعلى للصفين 9–10.',
   'New': 'جديد', 'Not opened yet': 'لم يُفتح بعد',
+  'Teaching': 'التدريس',
+  'Teaching · admin': 'التدريس · المشرف',
+  'Marking': 'التصحيح',
+  'No video yet': 'لا يوجد فيديو بعد',
+  'Video': 'فيديو',
+  'Upload video': 'رفع فيديو',
+  'Replace video': 'استبدال الفيديو',
+  'Paste a link': 'لصق رابط',
+  'Remove video': 'إزالة الفيديو',
+  'Video link': 'رابط الفيديو',
+  'No video on this lesson yet. Upload one above.': 'لا يوجد فيديو لهذا الدرس بعد. ارفعه من الأعلى.',
+  'The video for this lesson isn’t up yet. The admin adds lesson videos.': 'فيديو هذا الدرس غير متوفر بعد. المشرف يضيف فيديوهات الدروس.',
+  'You can still place questions on the timeline below.': 'يمكنك وضع الأسئلة على الشريط الزمني بالأسفل.',
+  'Lesson time': 'وقت الدرس',
+  '+ Add a question at': '+ أضف سؤالاً عند',
+  'Stop the video where you want it, then add the question.': 'أوقف الفيديو حيث تريد، ثم أضف السؤال.',
+  'New question at': 'سؤال جديد عند',
+  'Question at': 'سؤال عند',
+  'Study Guide page (optional)': 'صفحة الملزمة (اختياري)',
+  'Question no. (optional)': 'رقم السؤال (اختياري)',
+  'No questions in this lesson yet': 'لا توجد أسئلة في هذا الدرس بعد',
+  'Question deleted.': 'تم حذف السؤال.',
+  'Uploaded videos play in this browser only until video hosting is connected.': 'الفيديوهات المرفوعة تعمل في هذا المتصفح فقط حتى يتم ربط استضافة الفيديو.',
+  '+ New homework': '+ واجب جديد',
+  '+ New exam': '+ امتحان جديد',
+  'Nothing set for this course yet.': 'لا شيء لهذه الدورة بعد.'
 };
 
 const MON = { Jan: 'كانون الثاني', Feb: 'شباط', Mar: 'آذار', Apr: 'نيسان', May: 'أيار', Jun: 'حزيران', Jul: 'تموز', Aug: 'آب', Sep: 'أيلول', Oct: 'تشرين الأول', Nov: 'تشرين الثاني', Dec: 'كانون الأول' };
@@ -366,6 +392,11 @@ const seg = (x) => { let m;
 
 export const AR = D;
 export const AR_RULES = [
+  [/^Questions in this lesson \((\d+)\)$/, 'أسئلة هذا الدرس ($1)'],
+  [/^Question (added|saved) at (\d\d:\d\d)\.$/, (m, k, t) => (k === 'added' ? 'أُضيف السؤال عند ' : 'حُفظ السؤال عند ') + t + '.'],
+  [/^(\d+) questions · (\d+) handed in(?: · (\d+) to mark)?$/, (m, a, b, c) => a + ' أسئلة · سلّم ' + b + (c ? ' · ' + c + ' للتصحيح' : '')],
+  [/^No video yet · (\d+) questions?$/, 'لا يوجد فيديو بعد · $1 أسئلة'],
+  [/^Video · (\d+) questions?$/, 'فيديو · $1 أسئلة'],
   [/^(.+) set a new exam in (.+)$/, (m, w, c) => w + ' وضع امتحانًا جديدًا في ' + c],
   [/^(.+) set new homework in (.+)$/, (m, w, c) => w + ' وضع واجبًا جديدًا في ' + c],
   [/^(.+) · Grade (\d+)$/, (m, t, n) => tr(t) + ' · الصف ' + yr(n)],

@@ -15,7 +15,7 @@ const baseRole = (acc) => (acc ? acc.role : 'student');
 function guard(o, acc) {
   // o has view (and maybe role); returns a safe { view, role }
   let role = o.role || 'student'; let view = o.view;
-  if (['teacher', 'follow', 'admin'].includes(view) && !(view === 'admin' && role === 'admin')) { if (allowed(acc, view)) role = view; else { role = baseRole(acc); view = HOME_OF[role]; } }
+  if (['teacher', 'follow', 'admin'].includes(view) && !(['admin', 'teacher'].includes(view) && role === 'admin')) { if (allowed(acc, view)) role = view; else { role = baseRole(acc); view = HOME_OF[role]; } }
   if (!allowed(acc, role)) { role = baseRole(acc); view = HOME_OF[role]; }
   return { view, role };
 }
@@ -72,7 +72,7 @@ class Site extends App {
     this.onPop = () => { const h = fromHash(); this.setState(Object.assign(h, guard(Object.assign({ role: this.state.role }, h), this.state.account)), () => { const t = toHash(this.state); if (window.location.hash !== t) window.history.replaceState(null, '', t); }); };
     this.unsub = subscribe((acc) => {
       const role = baseRole(acc);
-      const keep = (acc && this.state.view === 'account') || (role === 'student' && !['teacher', 'follow', 'admin'].includes(this.state.view)) || (role === 'admin' && !['teacher', 'follow'].includes(this.state.view));
+      const keep = (acc && this.state.view === 'account') || (role === 'student' && !['teacher', 'follow', 'admin'].includes(this.state.view)) || (role === 'admin' && this.state.view !== 'follow');
       const o = { account: acc, role, view: keep ? this.state.view : HOME_OF[role] };
       // students: use the grade and exams saved on the account, or ask for them once
       if (acc && acc.role === 'student') {
