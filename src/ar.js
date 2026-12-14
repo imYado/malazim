@@ -377,7 +377,8 @@ const D = {
   '+ New exam': '+ امتحان جديد',
   'Nothing set for this course yet.': 'لا شيء لهذه الدورة بعد.',
   'Dark mode': 'الوضع الداكن',
-  'Appearance': 'المظهر', 'Light': 'فاتح', 'Dark': 'داكن', 'Automatic': 'تلقائي'
+  'Appearance': 'المظهر', 'Light': 'فاتح', 'Dark': 'داكن', 'Automatic': 'تلقائي',
+  'Have a code?': 'عندك كود؟'
 };
 
 const MON = { Jan: 'كانون الثاني', Feb: 'شباط', Mar: 'آذار', Apr: 'نيسان', May: 'أيار', Jun: 'حزيران', Jul: 'تموز', Aug: 'آب', Sep: 'أيلول', Oct: 'تشرين الأول', Nov: 'تشرين الثاني', Dec: 'كانون الأول' };

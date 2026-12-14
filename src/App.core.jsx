@@ -508,7 +508,6 @@ export default class App extends Core {
       </nav>
       <div style={S(`display: flex; align-items: center; gap: 8px; flex-shrink: 0`)}>
         <button type="button" className="btn btn-sm btn-g" data-noi18n onClick={() => { setLang(getLang() === 'ar' ? 'en' : 'ar'); this.forceUpdate(); }} aria-label={getLang() === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'} style={S(`font-family: 'Readex Pro', sans-serif; font-weight: 600`)}>{getLang() === 'ar' ? 'English' : 'عربي'}</button>
-        {this.state.role === 'student' ? <button type="button" className="btn btn-sm btn-w" onClick={() => this.setState({ modal: 'code', codeMsg: '', codeOk: false })}>Activate code</button> : null}
         
         {this.state.account ? <NoteBell app={this} /> : null}
         <AuthButton />
@@ -581,6 +580,7 @@ export default class App extends Core {
         <button type="button" className="btn btn-p" onClick={openFree}><Icon name="play" size={14} fill="currentColor" />Start the free lesson</button>
         <button type="button" className="btn btn-w" onClick={() => this.setState({ view: 'courses' })}>Meet the teachers</button>
       </div>
+      {this.state.role === 'student' ? <p className="muted" style={S(`margin-top: 18px; font-size: 15px`)}>Have a code? <button type="button" className="ulink" onClick={() => this.setState({ modal: 'code', codeMsg: '', codeOk: false })}>Activate code</button></p> : null}
     </section>
   </> : null}
 

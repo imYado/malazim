@@ -667,3 +667,4 @@ html{background:var(--bg);touch-action:manipulation;-webkit-text-size-adjust:100
   .hdr .wrap>div:last-child{gap:6px!important}
 }
 @media (max-width:380px){.hdr .wrap>div:last-child{gap:4px!important}.modesw button{padding:0 7px;font-size:12px}.hdr .btn-sm{padding:0 8px}}
+.ulink{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
