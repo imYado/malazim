@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { UserAvatar, fullName, personOf, meU, classPosts, classIds, ago, mentionsIn } from './people.jsx';
+import { UserAvatar, fullName, personOf, meU, classPosts, classIds, ago, mentionsIn, slug, workTime } from './people.jsx';
 
 /* ---------------- Notifications ----------------
    Worked out from the class boards each time, so un-liking or deleting a comment also removes its notification:
@@ -36,6 +36,13 @@ export function collectNotes(app) {
       });
     });
   });
+  if (s.role === 'student') { // homework and exams set in your classes
+    const mine = new Set(classIds(app));
+    (s.qwork || []).filter((w) => mine.has(w.cid)).forEach((w) => {
+      const c = courses.find((x) => x.id === w.cid); if (!c) return;
+      out.push({ id: 'w' + w.id, kind: 'work', work: w.id, tab: w.kind === 'exam' ? 'exams' : 'homework', label: w.kind === 'exam' ? 'exam' : 'homework', cid: w.cid, course: c.short, from: [slug(c.teacher)], at: workTime(w), text: w.title });
+    });
+  }
   (s.adminNews || []).forEach((n) => out.push({ id: 'n' + n.id, kind: 'news', from: [n.by], at: n.at, text: n.text }));
   if (s.role === 'student') {
     Object.keys(s.owned || {}).forEach((cid) => {
@@ -65,6 +72,7 @@ function line(n, who) {
     case 'reply': return `${who} replied to your comment`;
     case 'mention': return `${who} mentioned you`;
     case 'announce': return `${who} posted in ${n.course}`;
+    case 'work': return n.label === 'exam' ? `${who} set a new exam in ${n.course}` : `${who} set new homework in ${n.course}`;
     default: return '';
   }
 }
@@ -76,6 +84,8 @@ export function NoteBell({ app }) {
   const [who, setWho] = useState(null);
   const ref = useRef(null);
   const notes = collectNotes(app);
+  const seenItems = (s.seenItems || {})[u] || {};
+  const unseen = (n) => (n.kind === 'announce' && !seenItems['p:' + n.pid]) || (n.kind === 'work' && !seenItems['w:' + n.work]);
   const seenAt = (s.noteSeen || {})[u] || 0;
   const unread = notes.filter((n) => n.at > seenAt).length;
   useEffect(() => {
@@ -92,6 +102,7 @@ export function NoteBell({ app }) {
   const go = (n) => {
     setOpen(false);
     if (n.pid != null) app.setState({ view: 'class', classCid: n.cid, classTab: 'posts', postOpen: { cid: n.cid, id: n.pid }, workOpen: null });
+    else if (n.work) app.setState({ view: 'class', classCid: n.cid, classTab: n.tab, postOpen: null, workOpen: n.work, workWho: null });
     window.scrollTo(0, 0);
   };
   const extend = (n) => { setOpen(false); app.setState({ cart: [{ kind: 'extend', id: n.cid, ip: {} }], view: 'checkout' }); window.scrollTo(0, 0); };
@@ -131,7 +142,7 @@ export function NoteBell({ app }) {
               <div key={n.id} className={'note click' + (isNew ? ' new' : '')} role="button" tabIndex={0} onClick={(e) => { if (!e.target.closest('.whob')) go(n); }} onKeyDown={(e) => { if (e.key === 'Enter') go(n); }}>
                 <span className="noteav">{n.from.slice(0, 2).map((w, i) => <UserAvatar key={w} p={personOf(app, w)} size={n.from.length > 1 ? 28 : 36} className={i ? 'second' : ''} />)}</span>
                 <div className="stack" style={{ gap: 3, minWidth: 0, flex: 1 }}>
-                  <span style={{ fontSize: 14, lineHeight: 1.4 }}>{line(n, nm)}</span>
+                  <span style={{ fontSize: 14, lineHeight: 1.4 }}>{line(n, nm)}{unseen(n) ? <span className="rdot" aria-label="Not opened yet" /> : null}</span>
                   {n.text ? <span className="muted" data-noi18n dir="auto" style={{ fontSize: 13, overflowWrap: 'anywhere', unicodeBidi: 'plaintext' }}>“{clip(n.text)}”</span> : null}
                   <span className="row" style={{ gap: 8 }}>
                     <span className="muted" style={{ fontSize: 12 }}>{ago(n.at)}</span>

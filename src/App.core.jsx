@@ -7,6 +7,7 @@ import { setLang, getLang } from './i18n.js';
 import { AuthButton, AccountsAdmin } from './auth.jsx';
 import { NoteBell, NewsAdmin } from './notes.jsx';
 import { AccountPage } from './account-page.jsx';
+import { unread } from './people.jsx';
 import { saveProfile } from './accounts.js';
 import { BrandMark } from './brand.jsx';
 import { HowItWorks, WHATSAPP, Icon, TeacherPhoto, TeachersSection, FeaturesFaq, Modals, TEACHERS, CourseThumb, HeroTeacher } from './home.jsx';
@@ -169,14 +170,15 @@ class Core extends React.Component {
     const isAdminMode = s.role === 'admin';
     const enrolled = Object.keys(s.owned).length > 0;
     const navDefs = isStudent || isAdminMode
-      ? [['Home', 'home'], ['Courses', 'courses'], ['Bundles', 'bundles'], ['My courses', 'mycourses']].concat(enrolled || isAdminMode ? [['Class', 'class']] : [], isAdminMode ? [['Admin', 'admin']] : [])
+      ? [['Home', 'home'], ['Courses', 'courses'], ['My courses', 'mycourses']].concat(enrolled || isAdminMode ? [['Class', 'class']] : [], isAdminMode ? [['Admin', 'admin']] : [])
       : s.role === 'teacher' ? [['Teacher dashboard', 'teacher'], ['Class', 'class']] : [['Follow-up queue', 'follow']];
-    const viewGroup = { course: 'courses', tutor: 'courses', bundle: 'bundles', checkout: 'courses', paid: 'mycourses', lesson: 'mycourses', tools: 'mycourses', my: 'mycourses' };
+    const viewGroup = { course: 'courses', tutor: 'courses', bundle: 'courses', checkout: 'courses', paid: 'mycourses', lesson: 'mycourses', tools: 'mycourses', my: 'mycourses' };
     const curNav = viewGroup[s.view] || s.view;
-    const navs = navDefs.map(([label, v]) => ({ label, cls: curNav === v ? 'on' : '', go: go(v) }));
+    const unreadN = (s.view === 'class' || navDefs.some(([, v]) => v === 'class')) ? unread(this).total : 0;
+    const navs = navDefs.map(([label, v]) => ({ label, dot: v === 'class' && unreadN > 0, cls: curNav === v ? 'on' : '', go: go(v) }));
     const icons = { home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z', year: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', sections: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M15.5 8.5l-2 5-5 2 2-5z', courses: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5', class: 'M4 5h16v11H9l-5 4z M8 9h8 M8 12h5', teacher: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', my: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 3.6-7 8-7s8 3 8 7', bundles: 'M12 3l9 4.5-9 4.5-9-4.5z M3 12l9 4.5 9-4.5 M3 16.5l9 4.5 9-4.5' };
     icons.mycourses = icons.my || icons.courses; icons.bundles = icons.bundles || icons.courses;
-    const mtabs = (isStudent || isAdminMode ? [['Home', 'home'], ['Courses', 'courses'], ['My courses', 'mycourses']].concat(Object.keys(s.owned).length ? [['Class', 'class']] : [], isAdminMode ? [['Admin', 'admin']] : [['Bundles', 'bundles']]) : s.role === 'teacher' ? [['Dashboard', 'teacher'], ['Class', 'class']] : []).map(([label, v]) => ({ label, icon: icons[v], cls: curNav === v ? 'on' : '', go: go(v) }));
+    const mtabs = (isStudent || isAdminMode ? [['Home', 'home'], ['Courses', 'courses'], ['My courses', 'mycourses']].concat(Object.keys(s.owned).length ? [['Class', 'class']] : [], isAdminMode ? [['Admin', 'admin']] : []) : s.role === 'teacher' ? [['Dashboard', 'teacher'], ['Class', 'class']] : []).map(([label, v]) => ({ label, icon: icons[v], dot: v === 'class' && unreadN > 0, cls: curNav === v ? 'on' : '', go: go(v) }));
     const roles = [['Student', 'student', 'home'], ['Teacher', 'teacher', 'teacher'], ['Follow-up', 'follow', 'follow'], ['Admin', 'admin', 'admin']].map(([label, r, v]) => ({ label, cls: s.role === r ? 'on' : '', go: () => this.state.account && this.state.account.role === 'admin' && this.setState({ role: r, view: v }) }));
 
     // Course page
@@ -500,7 +502,7 @@ export default class App extends Core {
       </button>
       <nav className="dnav" style={S(`display: flex; gap: 2px; min-width: 0`)}>
         {(navs || []).map((n, _i) => <React.Fragment key={_i}>
-          <button type="button" className={n.cls} onClick={n.go}>{n.label}</button>
+          <button type="button" className={n.cls} onClick={n.go}>{n.label}{n.dot ? <span className="rdot" aria-label="New" /> : null}</button>
         </React.Fragment>)}
       </nav>
       <div style={S(`display: flex; align-items: center; gap: 8px; flex-shrink: 0`)}>
@@ -937,7 +939,7 @@ export default class App extends Core {
   {/* ============ BUNDLE PAGE ============ */}
   {(isBundle) ? <>
     <section className="sec" style={S(`padding-top: 32px`)}>
-      <button type="button" className="btn btn-sm btn-g" onClick={() => this.setState({ view: 'bundles' })} style={S(`align-self: flex-start`)}><Icon name="back" size={16} className="flip" />Bundles</button>
+      <button type="button" className="btn btn-sm btn-g" onClick={() => this.setState({ view: 'courses' })} style={S(`align-self: flex-start`)}><Icon name="back" size={16} className="flip" />Courses</button>
       <div className="split">
         <div className="card" style={S(`padding: 32px; display: flex; flex-direction: column; gap: 12px`)}>
           <span className="eyebrow">{b0.tag}</span>
@@ -1276,7 +1278,7 @@ export default class App extends Core {
   {/* MOBILE TAB BAR */}
   <nav className="mtab" aria-label="Main">
     {(mtabs || []).map((m, _i) => <React.Fragment key={_i}>
-      <button type="button" className={m.cls} onClick={m.go}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={m.icon}></path></svg><span>{m.label}</span></button>
+      <button type="button" className={m.cls} onClick={m.go}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={m.icon}></path></svg><span>{m.label}</span>{m.dot ? <span className="rdot mdot" aria-label="New" /> : null}</button>
     </React.Fragment>)}
   </nav>
 

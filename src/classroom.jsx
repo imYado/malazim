@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { UserAvatar, fullName, personOf, meU, slug, rememberMe, classPosts, classIds, ago, MENTION_RE } from './people.jsx';
+import { UserAvatar, fullName, personOf, meU, slug, rememberMe, classPosts, classIds, ago, MENTION_RE, unread, seenPatch } from './people.jsx';
+const Dot = () => <span className="rdot" aria-label="New" />;
 import { all } from './accounts.js';
 import { QuestionView, QuestionEditor, newQuestion, validate, tidy, grade, ptsOf, isAnswered, keyAnswer, qLabel, qType, QTYPES } from './questions.jsx';
 
@@ -77,6 +78,7 @@ export function ClassSpace({ app }) {
     );
   }
   const cid = teamIds.includes(s.classCid) ? s.classCid : teamIds[0];
+  const un = unread(app);
   const c = all.find((x) => x.id === cid);
   const tab = ['posts', 'homework', 'exams', 'members'].includes(s.classTab) ? s.classTab : 'posts';
   const work = (s.qwork || []).filter((w) => w.cid === cid);
@@ -84,6 +86,8 @@ export function ClassSpace({ app }) {
     ? work.filter((w) => w.kind === k && Object.values(w.subs || {}).some((x) => x.status === 'submitted')).length
     : work.filter((w) => w.kind === k && !['submitted', 'marked'].includes(((w.subs || {})[ME_STUDENT] || {}).status)).length;
   const tabs = [['posts', 'Board'], ['homework', 'Homework', todo('homework')], ['exams', 'Exams', todo('exam')], ['members', 'Members']];
+  const uc = un.byClass[cid] || { posts: new Set(), homework: new Set(), exam: new Set() };
+  const tabDot = { posts: uc.posts.size, homework: uc.homework.size, exams: uc.exam.size };
   return (
     <section className="sec" style={{ paddingTop: 36 }}>
       <div className="stack" style={{ gap: 6 }}><h1 className="h1" style={{ fontSize: 40 }}>Your classes</h1></div>
@@ -91,17 +95,18 @@ export function ClassSpace({ app }) {
         <div className="rail" role="tablist" aria-label="Courses">
           {teamIds.map((id) => { const x = all.find((y) => y.id === id); return (
             <button key={id} type="button" role="tab" className={id === cid ? 'on' : ''} onClick={() => set({ classCid: id, workOpen: null, postOpen: null })}>
-              <span className="avatar">{x.short.slice(0, 3)}</span><span className="stack" style={{ gap: 1, minWidth: 0 }}><span style={{ fontWeight: 500, fontSize: 14, whiteSpace: 'nowrap' }}>{x.title}</span><span className="muted" style={{ fontSize: 12 }}>{x.teacher}</span></span>
+              <span className="avatar">{x.short.slice(0, 3)}</span><span className="stack" style={{ gap: 1, minWidth: 0 }}><span style={{ fontWeight: 500, fontSize: 14, whiteSpace: 'nowrap' }}>{x.title}{un.byClass[id] && un.byClass[id].n ? <Dot /> : null}</span><span className="muted" style={{ fontSize: 12 }}>{x.teacher}</span></span>
             </button>); })}
         </div>
         <div className="stack" style={{ gap: 16, minWidth: 0 }}>
           <div className="card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div className="row between"><div className="stack" style={{ gap: 2 }}><h2 className="h3" style={{ fontSize: 22 }}>{c.title}</h2><span className="muted" style={{ fontSize: 13 }}>{c.code} · {c.teacher}</span></div>{(!teacher || admin) && <button type="button" className="btn btn-sm btn-w" onClick={() => set({ view: 'course', cid, ctab: 'lessons' })}>Open lessons</button>}</div>
-            <div className="seg" role="tablist" aria-label="Class">{tabs.map(([k, l, n]) => <button key={k} type="button" role="tab" className={tab === k ? 'on' : ''} onClick={() => set({ classTab: k, workOpen: null, classMsg: '', postOpen: null })}>{l}{n ? <span className="tabn">{n}</span> : null}</button>)}</div>
+            <div className="seg" role="tablist" aria-label="Class">{tabs.map(([k, l, n]) => <button key={k} type="button" role="tab" className={tab === k ? 'on' : ''} onClick={() => set({ classTab: k, workOpen: null, classMsg: '', postOpen: null })}>{l}{n && teacher ? <span className="tabn">{n}</span> : null}{tabDot[k] ? <Dot /> : null}</button>)}</div>
           </div>
-          {tab === 'posts' && <Board app={app} cid={cid} c={c} me={me} teacher={teacher} />}
-          {tab === 'homework' && <WorkTab app={app} cid={cid} me={me} teacher={teacher} kind="homework" work={work} />}
-          {tab === 'exams' && <WorkTab app={app} cid={cid} me={me} teacher={teacher} kind="exam" work={work} />}
+          <SeenMarker app={app} />
+          {tab === 'posts' && <Board app={app} cid={cid} c={c} me={me} teacher={teacher} fresh={uc.posts} />}
+          {tab === 'homework' && <WorkTab app={app} cid={cid} me={me} teacher={teacher} kind="homework" work={work} fresh={uc.homework} />}
+          {tab === 'exams' && <WorkTab app={app} cid={cid} me={me} teacher={teacher} kind="exam" work={work} fresh={uc.exam} />}
           {tab === 'members' && (
             <div className="card list">
               {[[slug(c.teacher), 'teacher', 'Teacher'], ['', 'staff', 'Support']].concat(memberStudents(app).map((n) => [slug(n), 'student', 'Student'])).map(([u, r, l]) => (
@@ -113,6 +118,14 @@ export function ClassSpace({ app }) {
       </div>
     </section>
   );
+}
+
+// Opening a post or a homework/exam marks it as seen (its red dot goes away).
+function SeenMarker({ app }) {
+  const s = app.state;
+  const key = s.postOpen ? 'p:' + s.postOpen.id : s.workOpen && !String(s.workOpen).startsWith('new-') ? 'w:' + s.workOpen : null;
+  useEffect(() => { if (key) { const o = seenPatch(app, key); if (o) app.setState(o); } }, [key]);
+  return null;
 }
 
 /* ---------------- Board: announcements, posts, comments, polls ----------------
@@ -174,7 +187,7 @@ function MentionBox({ value, onChange, onSubmit, people, placeholder, label, mul
   );
 }
 
-function Board({ app, cid, c, me, teacher }) {
+function Board({ app, cid, c, me, teacher, fresh }) {
   const s = app.state;
   const set = (o) => app.setState(o);
   const [pollOn, setPollOn] = useState(false);
@@ -395,7 +408,7 @@ function Board({ app, cid, c, me, teacher }) {
             <div className="row" style={{ gap: 12, alignItems: 'flex-start', flexWrap: 'nowrap' }}>
               <UserAvatar p={person(p.u)} size={40} />
               <div className="stack" style={{ gap: 8, minWidth: 0, flex: 1 }}>
-                {Who({ u: p.u, role: p.role, at: p.at, edited: p.edited, kind: p.kind, pinned: p.pinned, poll: p.poll })}
+                <span className="row" style={{ gap: 0, flexWrap: 'nowrap' }}>{Who({ u: p.u, role: p.role, at: p.at, edited: p.edited, kind: p.kind, pinned: p.pinned, poll: p.poll })}{fresh && fresh.has(String(p.id)) ? <Dot /> : null}</span>
                 {edit && edit.id === p.id ? Editor({ onSave: () => saveEdit(p.id) }) : <p className="clamp" style={{ lineHeight: 1.55, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontWeight: p.poll ? 500 : 400 }}><RichText text={p.text} known={known} /></p>}
                 {p.poll ? PollView({ p: p }) : null}
                 <div className="row actrow" style={{ gap: 2 }}>
@@ -418,7 +431,7 @@ function Board({ app, cid, c, me, teacher }) {
 const updWork = (app, id, fn) => app.setState({ qwork: app.state.qwork.map((w) => (w.id === id ? fn(w) : w)) });
 const updSub = (app, id, who, fn) => updWork(app, id, (w) => Object.assign({}, w, { subs: Object.assign({}, w.subs, { [who]: fn((w.subs || {})[who] || { answers: [], status: 'draft' }) }) }));
 
-function WorkTab({ app, cid, me, teacher, kind, work }) {
+function WorkTab({ app, cid, me, teacher, kind, work, fresh }) {
   const s = app.state;
   const ME_STUDENT = studentName(app);
   const set = (o) => app.setState(o);
@@ -449,7 +462,7 @@ function WorkTab({ app, cid, me, teacher, kind, work }) {
           const meta = (kind === 'exam' ? `Opens ${fmtWhen(x.opens)} · ${x.mins} minutes` : `Due ${fmtDay(x.due)}`) + ` · ${x.questions.length} questions`;
           return (
             <div key={x.id} className="li">
-              <div className="stack" style={{ gap: 3, minWidth: 0, flex: '1 1 220px' }}><span style={{ fontWeight: 500 }}>{x.title}</span><span className="muted" style={{ fontSize: 13 }}>{meta}</span></div>
+              <div className="stack" style={{ gap: 3, minWidth: 0, flex: '1 1 220px' }}><span style={{ fontWeight: 500 }}>{x.title}{fresh && fresh.has(x.id) ? <Dot /> : null}</span><span className="muted" style={{ fontSize: 13 }}>{meta}</span></div>
               <div className="row" style={{ gap: 8 }}><span className={chip[1]}>{chip[0]}</span><button type="button" className="btn btn-sm btn-w" onClick={() => set({ workOpen: x.id, workWho: null })}>Open</button></div>
             </div>
           );

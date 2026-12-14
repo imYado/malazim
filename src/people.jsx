@@ -127,3 +127,24 @@ export function ago(at) {
 }
 export const MENTION_RE = /(@[a-z0-9_.]*[a-z0-9_])/gi;
 export const mentionsIn = (text) => Array.from(new Set((String(text || '').match(MENTION_RE) || []).map((m) => m.slice(1).toLowerCase())));
+
+/* ---------------- Unread: new announcements and homework you haven't opened ----------------
+   state.seenItems[username] = { 'p:<post id>': 1, 'w:<work id>': 1 }. Opening a post or a homework/exam marks it seen. */
+export function unread(app) {
+  const s = app.state; const u = meU(app); const seen = (s.seenItems || {})[u] || {};
+  const out = { total: 0, byClass: {} };
+  classIds(app).forEach((cid) => {
+    const r = { posts: new Set(), homework: new Set(), exam: new Set(), n: 0 };
+    classPosts(app, cid).forEach((p) => { if (p.u !== u && p.kind && !p.pinned && !seen['p:' + p.id]) r.posts.add(String(p.id)); });
+    if (s.role === 'student') (s.qwork || []).filter((w) => w.cid === cid && !seen['w:' + w.id]).forEach((w) => r[w.kind === 'exam' ? 'exam' : 'homework'].add(w.id));
+    r.n = r.posts.size + r.homework.size + r.exam.size;
+    out.byClass[cid] = r; out.total += r.n;
+  });
+  return out;
+}
+export function seenPatch(app, key) {
+  const s = app.state; const u = meU(app); const mine = (s.seenItems || {})[u] || {};
+  if (mine[key]) return null;
+  return { seenItems: Object.assign({}, s.seenItems, { [u]: Object.assign({}, mine, { [key]: 1 }) }) };
+}
+export const workTime = (w) => w.at || (/^w\d{10,}$/.test(w.id) ? Number(w.id.slice(1)) : Date.parse('2026-12-12T09:00:00Z'));

@@ -349,6 +349,7 @@ const D = {
   'Grade 9 Subject Bundle · Mathematics A': 'باقة الصف التاسع · الرياضيات A', 'Grade 10 Subject Bundle · Mathematics A': 'باقة الصف العاشر · الرياضيات A', 'Grade 11 IAS Maths with Statistics': 'الصف الحادي عشر IAS · الرياضيات مع الإحصاء', 'Grade 12 Maths with Statistics': 'الصف الثاني عشر · الرياضيات مع الإحصاء',
   'Includes the Grade 9 course with all its worksheets and chapter tests.': 'تشمل دورة الصف التاسع مع كل أوراق العمل واختبارات الفصول.', 'Includes the Grade 10 course, the revision Study Guide and timed mocks.': 'تشمل دورة الصف العاشر وملزمة المراجعة والامتحانات التجريبية.',
   'Grade 9 and Grade 10 materials for the same subject and specification (4MA1 Higher).': 'مواد الصفين التاسع والعاشر لنفس المادة والمنهج (4MA1 المستوى الأعلى).', 'Grades 9–10': 'الصفان 9–10', 'Higher-tier specialist for Grades 9–10.': 'متخصصة في المستوى الأعلى للصفين 9–10.',
+  'New': 'جديد', 'Not opened yet': 'لم يُفتح بعد',
 };
 
 const MON = { Jan: 'كانون الثاني', Feb: 'شباط', Mar: 'آذار', Apr: 'نيسان', May: 'أيار', Jun: 'حزيران', Jul: 'تموز', Aug: 'آب', Sep: 'أيلول', Oct: 'تشرين الأول', Nov: 'تشرين الثاني', Dec: 'كانون الأول' };
@@ -365,6 +366,8 @@ const seg = (x) => { let m;
 
 export const AR = D;
 export const AR_RULES = [
+  [/^(.+) set a new exam in (.+)$/, (m, w, c) => w + ' وضع امتحانًا جديدًا في ' + c],
+  [/^(.+) set new homework in (.+)$/, (m, w, c) => w + ' وضع واجبًا جديدًا في ' + c],
   [/^(.+) · Grade (\d+)$/, (m, t, n) => tr(t) + ' · الصف ' + yr(n)],
   [/^Grade (\d+) · (IGCSE|IAS|IAL)$/, (m, n, q) => 'الصف ' + yr(n) + ' · ' + q],
   [/^Grades (\d+)–(\d+) · (IGCSE|IAS|IAL)$/, 'الصفوف $1–$2 · $3'],
