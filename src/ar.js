@@ -412,6 +412,7 @@ const timeAr = (x, u) => (u === 'min' ? x + ' دقيقة' : x + ' ساعة');
 export const AR = D;
 export const AR_RULES = [
   [/^(\d+) video lessons?$/, (m, n) => lessonsAr(Number(n))],
+  [/^Printed malzama · (\d+) pages, collect it or have it delivered$/, 'ملزمة مطبوعة · $1 صفحة، استلمها من الأكاديمية أو نوصلها لك'],
   [/^(\d+) lessons? · ([\d.]+) (h|min)$/, (m, n, x, u) => lessonsAr(Number(n)) + ' · ' + timeAr(x, u)],
   [/^Questions in this lesson \((\d+)\)$/, 'أسئلة هذا الدرس ($1)'],
   [/^Question (added|saved) at (\d\d:\d\d)\.$/, (m, k, t) => (k === 'added' ? 'أُضيف السؤال عند ' : 'حُفظ السؤال عند ') + t + '.'],
