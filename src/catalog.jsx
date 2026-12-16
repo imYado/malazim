@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TeacherPhoto, TEACHERS, CourseThumb, Icon, subjIcon } from './home.jsx';
 import { lessonsFor } from './extra.jsx';
+import { goLogin } from './auth.jsx';
 
 /* ---------------- Curricula, exams and grades ----------------
    Teachers make collections (one per exam + subject, e.g. "IGCSE Maths" or "AP Calculus AB").
@@ -47,11 +48,11 @@ export const has = (c, k) => (c.has || []).includes(k);
 
 export function includesText(c) {
   const out = [];
-  if (has(c, 'videos')) out.push(`${c.lessons} video lessons`);
+  if (has(c, 'videos')) out.push(c.soon ? 'Video lessons' : `${c.lessons} video lesson${c.lessons === 1 ? '' : 's'}`);
   if (has(c, 'print')) out.push(`Printed malzama · ${c.pages} pages, collect it or have it delivered`);
   if (has(c, 'digital')) out.push('Digital malzama (PDF) to read on any device');
   if (has(c, 'worksheets')) out.push(c.sheets);
-  if (has(c, 'homework')) out.push(`Homework marked by ${c.teacher}`);
+  if (has(c, 'homework')) out.push(c.soon ? 'Homework marked by your teacher' : `Homework marked by ${c.teacher}`);
   if (has(c, 'exams')) out.push(`${c.exams}, marked by your teacher`);
   if (has(c, 'live')) out.push('Live sessions with your teacher');
   return out;
@@ -209,6 +210,9 @@ export function CoursesPage({ app }) {
   const pool = courses.filter(match);
   const subjects = Array.from(new Set(pool.map((c) => c.subject)));
   const shown = pool.filter((c) => !cf.subject || c.subject === cf.subject).sort((a, b) => Number(!!a.soon) - Number(!!b.soon));
+  // bundles follow the same filters: show one only if it holds a course that is shown
+  const shownIds = new Set(shown.map((c) => c.id));
+  const bundlesShown = bundles.filter((b) => b.units.some((u) => shownIds.has(u)));
   const teachers = TEACHERS.map((t) => Object.assign({ n: live.filter((c) => c.teacher === t.name).length, exams: Array.from(new Set(live.filter((c) => c.teacher === t.name).map((c) => EXAMS[c.qual]))) }, t));
   return (
     <section className="sec" style={{ paddingTop: 40 }}>
@@ -262,11 +266,11 @@ export function CoursesPage({ app }) {
           : <div className="card pad muted" style={{ textAlign: 'center' }}>No collections match these filters yet.</div>}
       </div>
 
-      <div className="stack" style={{ gap: 12 }}>
+      {bundlesShown.length ? <div className="stack" style={{ gap: 12 }}>
         <h2 className="h2">Bundles</h2>
         <p className="muted" style={{ marginTop: -6 }}>Several collections together, for less.</p>
         <div className="g3">
-          {bundles.map((b) => (
+          {bundlesShown.map((b) => (
             <button key={b.id} type="button" className="card ccard" onClick={() => set({ view: 'bundle', bid: b.id })}>
               <img src="icons/bundle-savings.svg" alt="" className="card-ic" />
               <span className="eyebrow">{b.tag}</span>
@@ -276,7 +280,7 @@ export function CoursesPage({ app }) {
             </button>
           ))}
         </div>
-      </div>
+      </div> : null}
     </section>
   );
 }
@@ -321,11 +325,22 @@ export function MyCourses({ app }) {
     <section className="sec" style={{ paddingTop: 40 }}>
       <div className="stack" style={{ gap: 8 }}><h1 className="h1">My courses</h1><p className="lead muted">Everything you've bought, with your progress.</p></div>
       {own.length ? <div className="g3">{own.map((c) => <CollectionCard key={c.id} app={app} c={c} />)}</div> : old.length ? null : (
+        !s.account ? (
+          <div className="card pad stack" style={{ gap: 12, alignItems: 'flex-start' }}>
+            <h3 className="h3">Log in to see your courses.</h3>
+            <p className="muted">Your courses and progress are saved to your account.</p>
+            <div className="row" style={{ gap: 10 }}>
+              <button type="button" className="btn btn-p" onClick={() => goLogin('login')}>Log in</button>
+              <button type="button" className="btn btn-w" onClick={() => goLogin('signup')}>Sign up</button>
+            </div>
+          </div>
+        ) : (
         <div className="card pad stack" style={{ gap: 12, alignItems: 'flex-start' }}>
           <h3 className="h3">You haven't bought a collection yet.</h3>
           <p className="muted">Start with the courses made for you, or try a free lesson.</p>
           <button type="button" className="btn btn-p" onClick={() => set({ view: 'courses' })}>Browse courses</button>
         </div>
+        )
       )}
       {own.length ? <button type="button" className="btn btn-w" style={{ alignSelf: 'flex-start' }} onClick={() => set({ view: 'my' })}>Study tools and progress</button> : null}
       {old.length ? <><div className="stack" style={{ gap: 6, marginTop: 12 }}><h2 className="h2">Expired</h2><p className="muted">Renew for a year at 20% of the price. Your progress is kept.</p></div><div className="g3">{old.map((c) => <CollectionCard key={c.id} app={app} c={c} />)}</div></> : null}

@@ -27,9 +27,14 @@ export const TEACHERS = [
   { name: 'Yousif Adel', subject: 'Physics', units: 'IGCSE Physics', bio: 'Every formula tied to a real experiment.', years: 6 }
 ];
 
+// Photos that exist in public/teachers and public/courses. Add a name or course id here when you add its .jpg,
+// so pages don't ask the server for pictures that aren't there (each miss was a 404 in the console).
+export const TEACHER_PHOTOS = [];
+export const COURSE_PHOTOS = [];
+
 export function TeacherPhoto({ name, size, radius = '50%', style, bg }) {
-  const [broken, setBroken] = useState(false);
-  const ini = name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  const [broken, setBroken] = useState(!TEACHER_PHOTOS.includes(slug(name)));
+  const ini = name === 'To be announced' ? '?' : name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   const box = Object.assign({ width: size || '100%', height: size || '100%', borderRadius: radius, flexShrink: 0, overflow: 'hidden', display: 'block' }, style);
   if (broken && !size && !bg) {
     return (
@@ -146,6 +151,7 @@ export function Modals({ app }) {
     const upd = (o) => set({ tutorDraft: Object.assign({}, d, o) });
     const book = () => {
       if (!d.date) { set({ tutorMsg: 'Pick a date.' }); return; }
+      if (!s.account && (d.phone || '').replace(/\D/g, '').length < 10) { set({ tutorMsg: 'Add a phone number so the academy can confirm.' }); return; }
       set({ tutor: (s.tutor || []).concat([Object.assign({ id: Date.now(), status: 'Requested' }, d)]), tutorMsg: 'Request sent. The academy will confirm on WhatsApp or by phone.' });
     };
     body = (
@@ -158,9 +164,10 @@ export function Modals({ app }) {
           <label className="lbl">Time<select className="inp" value={d.time} onChange={(e) => upd({ time: e.target.value })}>{['16:00', '17:00', '18:00', '19:00', '20:00'].map((x) => <option key={x}>{x}</option>)}</select></label>
         </div>
         <div className="seg" role="tablist" aria-label="Where">{['Online', 'At the academy'].map((m) => <button key={m} type="button" role="tab" className={d.mode === m ? 'on' : ''} onClick={() => upd({ mode: m })}>{m}</button>)}</div>
+        {!s.account ? <label className="lbl">Your phone number<input className="inp" type="tel" inputMode="tel" autoComplete="tel" value={d.phone || ''} onChange={(e) => upd({ phone: e.target.value })} placeholder="07XX XXX XXXX" /></label> : null}
         <label className="lbl">What do you need help with?<textarea className="inp" style={{ minHeight: 70 }} value={d.note} onChange={(e) => upd({ note: e.target.value })} placeholder="e.g. Integration by substitution, past paper Jan 2025 Q7" /></label>
         {s.tutorMsg ? <p role="status" style={{ fontSize: 14, color: 'var(--accent)' }}>{s.tutorMsg}</p> : null}
-        <div className="row" style={{ justifyContent: 'flex-end' }}><button type="button" className="btn btn-g" onClick={close}>Close</button><button type="button" className="btn btn-p" onClick={book}>Send request · IQD 25,000</button></div>
+        <div className="row" style={{ justifyContent: 'flex-end' }}><button type="button" className="btn btn-g" onClick={close}>Cancel</button><button type="button" className="btn btn-p" onClick={book}>Send request · IQD 25,000</button></div>
       </>
     );
   }
@@ -219,13 +226,14 @@ export const SUBJECT_ICON = { Maths: 'icons/static/maths.svg', Biology: 'icons/s
 export const subjIcon = (sub) => SUBJECT_ICON[sub] || 'icons/static/maths.svg';
 const SUBJECT_BG = { Maths: '#1B3F6E,#23508A', Biology: '#1F5D57,#2A6E67', Chemistry: '#2C3F78,#3A4E8C', Physics: '#16223A,#2F4A72', Business: '#A9470C,#C8550F', Economics: '#7A3B1D,#8E4A28' };
 export function CourseThumb({ c }) {
-  const [broken, setBroken] = useState(false);
+  const [broken, setBroken] = useState(!COURSE_PHOTOS.includes(c.id));
+  const code = c.short.split(' ')[0];
   return (
     <div className="cthumb" style={{ background: (SUBJECT_BG[c.subject] || SUBJECT_BG.Maths).split(',')[1] }}>
       {broken ? (
         <>
           <span className="cthumb-sub">{c.subject}</span>
-          <span className="cthumb-code">{c.short.split(' ')[0]}</span>
+          {code !== c.subject ? <span className="cthumb-code">{code}</span> : null}
           <img className="cthumb-ic" src={c.soon ? 'icons/static/coming-soon.svg' : subjIcon(c.subject)} alt="" />
         </>
       ) : <img src={'courses/' + c.id + '.jpg'} alt="" onError={() => setBroken(true)} />}

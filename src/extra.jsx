@@ -24,10 +24,14 @@ export const P1_LESSONS = [
   ['Sketching curves', 480, 'pp.19–21'], ['Differentiating xⁿ', 570, 'pp.22–26'], ['Integration', 720, 'pp.27–32']
 ];
 
+// The one list of lessons for a course. Video counts and hours shown anywhere on the site come from it.
+export function lessonList(c) {
+  if (!c) return [];
+  if (c.id === 'p1') return P1_LESSONS.map(([title, dur, pages]) => ({ title, dur, pages }));
+  return (c.topics || []).slice(0, 8).map((title, i) => ({ title, dur: 540 + (i % 3) * 60, pages: 'Chapter ' + (i + 1) }));
+}
 export function lessonsFor(app, cid) {
-  if (cid === 'p1') return P1_LESSONS.map(([title, dur, pages]) => ({ title, dur, pages }));
-  const c = app.data().courses.find((x) => x.id === cid);
-  return (c ? c.topics : []).slice(0, 8).map((title, i) => ({ title, dur: 540 + (i % 3) * 60, pages: 'Chapter ' + (i + 1) }));
+  return lessonList(app.data().courses.find((x) => x.id === cid));
 }
 
 export const DEFAULT_CUES = {
@@ -330,7 +334,8 @@ export class CoursePlayer extends React.Component {
               </div>
             </div>
             {ac && (
-              <div className="card pad stack" style={{ gap: 12, borderColor: 'var(--accent)' }}>
+              <div className="card pad stack" style={{ gap: 12, borderColor: 'var(--accent)' }} ref={(el) => { // bring the question into view when the video pauses for it
+                if (el && el.__cue !== key + '#' + s.activeCue.i) { el.__cue = key + '#' + s.activeCue.i; const r = el.getBoundingClientRect(); if (r.top > window.innerHeight - 120 || r.top < 0) el.scrollIntoView({ block: 'nearest' }); } }}>
                 <span className="eyebrow" style={{ color: 'var(--accent)' }}>Video paused · Study Guide p.{ac.page} · Q{ac.qn}</span>
                 <span className="muted" style={{ fontSize: 13 }}>Work it out in your Study Guide, then answer here.</span>
                 <QuestionView key={key + '#' + s.activeCue.i} q={ac} answer={s.cuePick} onAnswer={(v) => set({ cuePick: v })} checked={s.cueChecked} />
@@ -376,7 +381,7 @@ export class CoursePlayer extends React.Component {
                       onClick={() => set({ watched: Object.assign({}, s.watched, { [k]: !seen }) })}>
                       {seen ? <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg> : null}
                     </button>
-                    <button type="button" className="tl-body" disabled={locked} style={{ opacity: locked ? 0.45 : 1 }}
+                    <button type="button" className="tl-body" disabled={locked} style={{ opacity: locked ? 0.75 : 1 }}
                       onClick={() => set({ lessonSel: Object.assign({}, s.lessonSel, { [cid]: i }), playing: false, activeCue: null })}>
                       <span className="tl-n">{`Lesson ${i + 1}`}</span>
                       <span style={{ fontWeight: 500, fontSize: 15 }}>{l.title}</span>

@@ -17,7 +17,14 @@ export function toAr(en) {
     }
   }
   if (out == null) return en;
-  return en.replace(key, out); // keep surrounding spaces
+  return en.replace(key, arCounts(out)); // keep surrounding spaces
+}
+// Arabic number agreement for question counts: 1 سؤال واحد, 2 سؤالان, 3–10 أسئلة, 11+ سؤالًا.
+function arCounts(t) {
+  return t.replace(/(^|[^\d])(\d+) (?:سؤال|أسئلة)(?![\u0600-\u06FF])/g, (m, pre, d) => {
+    const n = Number(d);
+    return pre + (n === 1 ? 'سؤال واحد' : n === 2 ? 'سؤالان' : n >= 3 && n <= 10 ? n + ' أسئلة' : n + ' سؤالًا');
+  });
 }
 
 function doText(n) {
@@ -64,6 +71,7 @@ function applyLang(l) {
   try { localStorage.setItem('academy-lang', lang); } catch (e) { /* ignore */ }
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.title = lang === 'ar' ? 'ملازم: دورات بيرسون إدكسل IGCSE وIAS وIAL' : 'Malazim — Pearson Edexcel IGCSE, IAS & IAL courses';
   if (observer) { observer.disconnect(); observer = null; }
   if (lang === 'ar') {
     walk(document.body);

@@ -723,3 +723,12 @@ html.dark .wordmark .wm-dark{display:block}
 .authart{position:sticky;top:calc(90px + env(safe-area-inset-top));padding-top:24px}
 @media (max-width:760px){.authart{position:static;padding-top:0}}
 .cthumb .cthumb-code{font-size:min(40px,10.5cqw);max-width:64%!important}
+
+/* dialogs: keep titles clear of the close button */
+.modal .card>.h2:first-of-type{padding-inline-end:40px}
+/* short pages: the footer colour reaches the bottom of the window instead of leaving a white strip */
+.main{overflow-y:clip}
+.ftr{position:relative}
+.ftr::after{content:"";position:absolute;left:0;right:0;top:100%;height:100vh;background:var(--navy)}
+/* no sideways jump when a page gains or loses its scrollbar */
+html{scrollbar-gutter:stable}

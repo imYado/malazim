@@ -8,7 +8,7 @@ applyTheme();
 // no pinch zoom on phones (iOS ignores user-scalable=no)
 document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 import { current, subscribe, saveProfile } from './accounts.js';
-import { checkAccess, ALL_EXAMS } from './catalog.jsx';
+import { checkAccess, ALL_EXAMS, teacherBySlug } from './catalog.jsx';
 
 // Who may see what: logged-out visitors and students see student pages; teachers their own tools; admins everything.
 const HOME_OF = { student: 'home', teacher: 'teacher', follow: 'follow', admin: 'home' };
@@ -28,7 +28,7 @@ function guard(o, acc) {
 const SAVE_KEY = 'academy-demo-v1';
 const SAVED = ['role', 'owned', 'until', 'expired', 'ip', 'hw', 'exStatus', 'a1', 'a2', 'a3', 'a4', 'mk', 'exFb', 'book', 'staff', 't', 'qDone', 'bms',
   'tasks', 'fu', 'live', 'liveReq', 'helpSent', 'helpText', 'purchases', 'bp', 'sitting', 'arabic', 'parent', 'nh', 'nhPosted', 'lastPaid', 'pos', 'cues', 'cueDone', 'lessonSel', 'posts', 'exams', 'qwork', 'watched', 'profile', 'cf', 'tutor', 'usedCodes', 'noteSeen', 'adminNews', 'people', 'stuState', 'seenItems'];
-const VIEWS = ['home', 'year', 'sections', 'courses', 'course', 'bundle', 'lesson', 'checkout', 'paid', 'bundles', 'my', 'tools', 'teacher', 'follow', 'admin', 'class', 'faq', 'tutor', 'mycourses', 'account', 'login', 'signup'];
+const VIEWS = ['notfound', 'home', 'year', 'sections', 'courses', 'course', 'bundle', 'lesson', 'checkout', 'paid', 'bundles', 'my', 'tools', 'teacher', 'follow', 'admin', 'class', 'faq', 'tutor', 'mycourses', 'account', 'login', 'signup'];
 
 function fromHash() {
   const [view, param, tab] = window.location.hash.replace(/^#\/?/, '').split('/');
@@ -42,6 +42,7 @@ function fromHash() {
   return o;
 }
 function toHash(s) {
+  if (s.view === 'notfound') return s.nfHash || '#/notfound';
   if (s.view === 'year') return '#/year/' + s.year;
   if (s.view === 'course') return '#/course/' + s.cid + '/' + s.ctab;
   if (s.view === 'bundle') return '#/bundle/' + s.bid;
@@ -50,6 +51,14 @@ function toHash(s) {
 }
 
 class Site extends App {
+  // A course, bundle or teacher link that names nothing we offer opens the not-found page instead of crashing.
+  known(o) {
+    const d = this.data();
+    const bad = (o.view === 'course' && !d.courses.some((c) => c.id === o.cid))
+      || (o.view === 'bundle' && !d.bundles.some((b) => b.id === o.bid))
+      || (o.view === 'tutor' && !teacherBySlug(o.tid));
+    return bad ? { view: 'notfound', nfHash: window.location.hash, cid: null, bid: null, tid: null } : o;
+  }
   constructor(p) {
     super(p);
     try {
@@ -65,7 +74,7 @@ class Site extends App {
       this.state.profile = ex(this.state.profile); this.state.cf = ex(this.state.cf);
     }
     Object.assign(this.state, checkAccess(this.state));
-    Object.assign(this.state, fromHash());
+    Object.assign(this.state, this.known(fromHash()));
     this.state.playing = false; this.state.activeCue = null;
     this.state.account = current();
     Object.assign(this.state, guard(this.state, this.state.account));
@@ -74,7 +83,7 @@ class Site extends App {
   }
   componentDidMount() {
     super.componentDidMount();
-    this.onPop = () => { const h = fromHash(); this.setState(Object.assign(h, guard(Object.assign({ role: this.state.role }, h), this.state.account)), () => { const t = toHash(this.state); if (window.location.hash !== t) window.history.replaceState(null, '', t); }); };
+    this.onPop = () => { const h = this.known(fromHash()); this.setState(Object.assign(h, guard(Object.assign({ role: this.state.role }, h), this.state.account)), () => { const t = toHash(this.state); if (window.location.hash !== t) window.history.replaceState(null, '', t); }); };
     this.unsub = subscribe((acc) => {
       const role = baseRole(acc);
       const fromLogin = ['login', 'signup'].includes(this.state.view);
@@ -121,7 +130,7 @@ class Site extends App {
     if (prev.role !== s.role) { const o = this.modeSwap(prev, s); if (o) this.setState(o); }
     const h = toHash(s);
     if (h !== toHash(prev) && h !== window.location.hash) window.history.pushState(null, '', h);
-    if (s.view !== prev.view || s.cid !== prev.cid || s.bid !== prev.bid || s.year !== prev.year) window.scrollTo({ top: 0 });
+    if (s.view !== prev.view || s.cid !== prev.cid || s.bid !== prev.bid || s.year !== prev.year) window.scrollTo({ top: 0, behavior: 'instant' });
     const out = {};
     SAVED.forEach((k) => { out[k] = s[k]; });
     try {
@@ -134,7 +143,27 @@ class Site extends App {
 
 window.resetDemo = () => { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_KEY + '-v'); } catch (e) {} window.location.hash = '#/home'; window.location.reload(); };
 
-createRoot(document.getElementById('root')).render(<Site />);
+// If a page throws, show a way back instead of a blank screen.
+class Boundary extends React.Component {
+  constructor(p) { super(p); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch(err) { console.error(err); }
+  render() {
+    if (!this.state.err) return this.props.children;
+    return (
+      <main className="sec" style={{ paddingTop: 80, alignItems: 'flex-start' }}>
+        <h1 className="h1">Something went wrong on this page.</h1>
+        <p className="lead muted">Reload to try again, or go back to the home page.</p>
+        <div className="row" style={{ gap: 10 }}>
+          <button type="button" className="btn btn-p" onClick={() => window.location.reload()}>Reload</button>
+          <button type="button" className="btn btn-w" onClick={() => { window.location.hash = '#/home'; window.location.reload(); }}>Home</button>
+        </div>
+      </main>
+    );
+  }
+}
+
+createRoot(document.getElementById('root')).render(<Boundary><Site /></Boundary>);
 initLang();
 
 // Tab bars: replay a short settle-in on the content under the tab bar that was clicked.

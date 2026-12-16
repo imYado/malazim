@@ -1,6 +1,6 @@
 import React from 'react';
 import { S } from './style.js';
-import { CoursePlayer, DEFAULT_CUES } from './extra.jsx';
+import { CoursePlayer, DEFAULT_CUES, lessonList as lessonsOfCourse } from './extra.jsx';
 import { TeachPage } from './teach.jsx';
 import { ClassSpace, DEFAULT_WORK } from './classroom.jsx';
 import { CoursesPage, TeacherPage, MyCourses, ProfileModal, CURRICULA, EXAMS, EXAM_LONG, gradeLabel, includesText, courseTabs, IncludesRow, MalzamaTab, YEAR_MS, extendPrice, fmtDay } from './catalog.jsx';
@@ -76,7 +76,7 @@ class Core extends React.Component {
 
   data() {
     // A course = a collection a teacher makes for one exam + subject. has = what it includes (see INCLUDES in catalog.jsx).
-    const C = (id, year, qual, subject, title, short, code, teacher, price, topics, x) => Object.assign({ id, year, grade: year ? year - 1 : null, qual, subject, title, short, code, teacher, price, topics, lessons: 24, hours: '14 h', pages: 180, sheets: '8 worksheets', exams: '3 online exams', soon: false, tier: '', has: ['videos', 'print', 'homework', 'exams'] }, x || {});
+    const C = (id, year, qual, subject, title, short, code, teacher, price, topics, x) => Object.assign({ id, year, grade: year ? year - 1 : null, qual, subject, title, short, code, teacher, price, topics, pages: 180, sheets: '8 worksheets', exams: '3 online exams', soon: false, tier: '', has: ['videos', 'print', 'homework', 'exams'] }, x || {});
     const igA = '12 months from purchase';
     const courses = [
       C('ma10', 10, 'IGCSE', 'Maths', 'Mathematics A · Grade 9', 'Maths A G9', '4MA1', 'Rana Aziz', 120000, ['Number', 'Algebra', 'Sequences', 'Graphs', 'Geometry', 'Ratio and proportion'], { tier: 'Higher' }),
@@ -89,9 +89,9 @@ class Core extends React.Component {
       C('bi11', 11, 'IGCSE', 'Biology', 'Biology · Grade 10', 'Biology G10', '4BI1', 'Hiba Salman', 140000, ['Coordination', 'Reproduction', 'Inheritance', 'Ecology', 'Full revision'], { exams: '2 timed mocks + chapter tests' }),
       C('ch11', 11, 'IGCSE', 'Chemistry', 'Chemistry · Grade 10', 'Chemistry G10', '4CH1', 'Ali Kareem', 140000, ['Groups', 'Rates', 'Organic chemistry', 'Full revision'], { exams: '2 timed mocks + chapter tests' }),
       C('ph11', 11, 'IGCSE', 'Physics', 'Physics · Grade 10', 'Physics G10', '4PH1', 'Yousif Adel', 140000, ['Magnetism', 'Radioactivity', 'Astrophysics', 'Full revision'], { exams: '2 timed mocks + chapter tests' }),
-      C('p1', 12, 'IAS', 'Maths', 'Pure Mathematics 1', 'P1', 'WMA11/01', 'Omar Khalil', 150000, ['Algebraic expressions', 'Quadratics', 'Equations and inequalities', 'Sketching curves', 'Straight-line graphs', 'Trigonometry', 'Differentiation', 'Integration'], { lessons: 32 }),
+      C('p1', 12, 'IAS', 'Maths', 'Pure Mathematics 1', 'P1', 'WMA11/01', 'Omar Khalil', 150000, ['Algebraic expressions', 'Quadratics', 'Equations and inequalities', 'Sketching curves', 'Straight-line graphs', 'Trigonometry', 'Differentiation', 'Integration']),
       C('p2', 12, 'IAS', 'Maths', 'Pure Mathematics 2', 'P2', 'WMA12/01', 'Sara Haddad', 150000, ['Algebraic methods', 'Circles', 'Exponentials and logarithms', 'Binomial expansion', 'Sequences and series', 'Trigonometric identities', 'Differentiation', 'Integration']),
-      C('s1', 12, 'IAS', 'Maths', 'Statistics 1', 'S1', 'WST01/01', 'Lina Farouk', 150000, ['Mathematical modelling', 'Representation of data', 'Probability', 'Correlation and regression', 'Discrete random variables', 'Normal distribution'], { lessons: 22 }),
+      C('s1', 12, 'IAS', 'Maths', 'Statistics 1', 'S1', 'WST01/01', 'Lina Farouk', 150000, ['Mathematical modelling', 'Representation of data', 'Probability', 'Correlation and regression', 'Discrete random variables', 'Normal distribution']),
       C('ch12', 12, 'IAS', 'Chemistry', 'Chemistry Unit 1', 'Chem U1', 'WCH11/01', 'To be announced', 150000, ['Structure, bonding and introduction to organic chemistry'], { soon: true }),
       C('bi12', 12, 'IAS', 'Biology', 'Biology Unit 1', 'Bio U1', 'WBI11/01', 'To be announced', 150000, ['Molecules, diet, transport and health'], { soon: true }),
       C('ph12', 12, 'IAS', 'Physics', 'Physics Unit 1', 'Phys U1', 'WPH11/01', 'To be announced', 150000, ['Mechanics and materials'], { soon: true }),
@@ -99,9 +99,14 @@ class Core extends React.Component {
       C('bs12', 12, 'IAS', 'Business', 'Business Unit 1', 'Bus U1', 'WBS11/01', 'To be announced', 150000, ['Marketing and people'], { soon: true }),
       C('p3', 13, 'IAL', 'Maths', 'Pure Mathematics 3', 'P3', 'WMA13/01', 'Omar Khalil', 150000, ['Algebraic fractions', 'Functions', 'Exponentials and logarithms', 'Trigonometry', 'Differentiation', 'Integration', 'Numerical methods'], { exams: '2 online exams + full unit mock' }),
       C('p4', 13, 'IAL', 'Maths', 'Pure Mathematics 4', 'P4', 'WMA14/01', 'Sara Haddad', 150000, ['Partial fractions', 'Binomial expansion', 'Parametric equations', 'Differentiation', 'Integration', 'Vectors', 'Proof'], { exams: '2 online exams + full unit mock' }),
-      C('s2', 13, 'IAL', 'Maths', 'Statistics 2', 'S2', 'WST02/01', 'Lina Farouk', 150000, ['Binomial and Poisson distributions', 'Continuous random variables', 'Continuous distributions', 'Hypothesis testing'], { lessons: 20, exams: '2 online exams + full unit mock' }),
-      C('ma11x', 11, 'IGCSE', 'Maths', 'Mathematics A · Exam practice', 'Maths A practice', '4MA1', 'Sara Haddad', 90000, ['Past paper walkthroughs', 'Problem solving', 'Timed mock 1', 'Timed mock 2'], { tier: 'Higher', lessons: 12, has: ['videos', 'digital', 'exams'] }),
+      C('s2', 13, 'IAL', 'Maths', 'Statistics 2', 'S2', 'WST02/01', 'Lina Farouk', 150000, ['Binomial and Poisson distributions', 'Continuous random variables', 'Continuous distributions', 'Hypothesis testing'], { exams: '2 online exams + full unit mock' }),
+      C('ma11x', 11, 'IGCSE', 'Maths', 'Mathematics A · Exam practice', 'Maths A practice', '4MA1', 'Sara Haddad', 90000, ['Past paper walkthroughs', 'Problem solving', 'Timed mock 1', 'Timed mock 2'], { tier: 'Higher', has: ['videos', 'digital', 'exams'] }),
     ];
+    // Count videos and running time from the lesson list, so cards, course pages and bundles always agree.
+    courses.forEach((c) => {
+      const L = lessonsOfCourse(c); const min = Math.round(L.reduce((a, l) => a + l.dur, 0) / 60);
+      c.lessons = L.length; c.hours = min < 60 ? min + ' min' : (Math.round(min / 6) / 10) + ' h';
+    });
     const bundles = [
       { id: 'b10', tag: 'Grade 9 · IGCSE', title: 'Grade 9 Subject Bundle · Mathematics A', units: ['ma10'], price: 110000, extra: 'Includes the Grade 9 course with all its worksheets and chapter tests.' },
       { id: 'b11', tag: 'Grade 10 · IGCSE', title: 'Grade 10 Subject Bundle · Mathematics A', units: ['ma11'], price: 130000, extra: 'Includes the Grade 10 course, the revision Study Guide and timed mocks.' },
@@ -175,7 +180,7 @@ class Core extends React.Component {
       ? [['Home', 'home'], ['Courses', 'courses'], ['My courses', 'mycourses']].concat(enrolled || isAdminMode ? [['Class', 'class']] : [], isAdminMode ? [['Teaching', 'teacher'], ['Admin', 'admin']] : [])
       : s.role === 'teacher' ? [['Teaching', 'teacher'], ['Class', 'class']] : [['Follow-up queue', 'follow']];
     const viewGroup = { course: 'courses', tutor: 'courses', bundle: 'courses', checkout: 'courses', paid: 'mycourses', lesson: 'mycourses', tools: 'mycourses', my: 'mycourses' };
-    const curNav = viewGroup[s.view] || s.view;
+    const curNav = s.view === 'lesson' && !enrolled ? 'courses' : (viewGroup[s.view] || s.view);
     const unreadN = (s.view === 'class' || navDefs.some(([, v]) => v === 'class')) ? unread(this).total : 0;
     const navs = navDefs.map(([label, v]) => ({ label, dot: v === 'class' && unreadN > 0, cls: curNav === v ? 'on' : '', go: go(v) }));
     const icons = { home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z', year: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', sections: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M15.5 8.5l-2 5-5 2 2-5z', courses: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5', class: 'M4 5h16v11H9l-5 4z M8 9h8 M8 12h5', teacher: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', my: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 3.6-7 8-7s8 3 8 7', bundles: 'M12 3l9 4.5-9 4.5-9-4.5z M3 12l9 4.5 9-4.5 M3 16.5l9 4.5 9-4.5' };
@@ -184,12 +189,10 @@ class Core extends React.Component {
     const roles = [['Student', 'student', 'home'], ['Teacher', 'teacher', 'teacher'], ['Follow-up', 'follow', 'follow'], ['Admin', 'admin', 'admin']].map(([label, r, v]) => ({ label, cls: s.role === r ? 'on' : '', go: () => this.state.account && this.state.account.role === 'admin' && this.setState({ role: r, view: v }) }));
 
     // Course page
-    const cc = course(byId[s.cid]);
+    const cc = course(byId[s.cid] || byId.p1); // an unknown id must never crash the whole page
     const owned = !!s.owned[cc.id];
     const hasIP = !!s.ip[cc.id];
-    const lessonNames = cc.id === 'p1'
-      ? ['Algebraic expressions', 'Quadratics', 'Equations and inequalities', 'Sketching curves', 'Differentiating xⁿ', 'Integration']
-      : cc.topics.slice(0, 6);
+    const lessonNames = lessonsOfCourse(cc).map((l) => l.title);
     const lessonList = lessonNames.map((t, i) => {
       const p1 = cc.id === 'p1';
       const n = i + 1;
@@ -266,7 +269,7 @@ class Core extends React.Component {
     };
 
     // Bundle page
-    const bb = bById[s.bid];
+    const bb = bById[s.bid] || bundles[0];
     const b0 = Object.assign({}, bb, {
       priceText: fmt(bb.price), creditText: bb.credit ? '− ' + fmt(bb.credit) : 'IQD 0', remainText: fmt(bb.remain),
       sepText: fmt(bb.units.reduce((a, u) => a + byId[u].price, 0)), canBuy: !bb.complete,
@@ -532,7 +535,7 @@ export default class App extends Core {
             <button type="submit" className="btn btn-p" style={S(`height: 44px`)}>Find your course</button>
           </form>
         </div>
-        <div className="hero-art" aria-label="A teacher at a whiteboard" role="img">
+        <div className="hero-art" aria-label="A teacher at a whiteboard" role="group">
           <div className="hv hv-min">
             <div className="hv-photo" data-noi18n dir="ltr"><svg className="stick" viewBox="22 22 256 160" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
               <g fill="none" stroke="#E9EFF7" strokeLinecap="round" strokeLinejoin="round">
@@ -687,6 +690,16 @@ export default class App extends Core {
   {/* ============ COURSES & BUNDLES ============ */}
   {(isCourses) ? <CoursesPage app={this} /> : null}
   {this.state.view === 'tutor' ? <TeacherPage app={this} /> : null}
+  {this.state.view === 'notfound' ? (
+    <section className="sec" style={S(`padding-top: 56px; align-items: flex-start`)}>
+      <h1 className="h1">We couldn't find that page.</h1>
+      <p className="lead muted">The link may be old or mistyped. Every course and teacher is on the Courses page.</p>
+      <div className="row" style={S(`gap: 10px`)}>
+        <button type="button" className="btn btn-p" onClick={() => this.setState({ view: 'courses' })}>Browse courses</button>
+        <button type="button" className="btn btn-w" onClick={() => this.setState({ view: 'home' })}>Home</button>
+      </div>
+    </section>
+  ) : null}
   {this.state.view === 'mycourses' ? <MyCourses app={this} /> : null}
   {this.state.askProfile ? <ProfileModal first={!this.state.profile} value={this.state.profile} onClose={() => this.setState({ askProfile: false })} onSave={(p) => this.saveProfile(p)} /> : null}
 
@@ -755,7 +768,7 @@ export default class App extends Core {
           <div className="card pad stack" style={S(`gap: 12px`)}>
             <h3 className="h3">How you get the printed Study Guide</h3>
             <p className="muted" style={S(`font-size: 14px; line-height: 1.55`)}>Choose at checkout: collect it from the academy, or have it delivered. Every page is printed with QR codes next to selected questions — scan one to open the exact video explanation.</p>
-            <h3 className="h3" style={S(`margin-top: 8px`)}>Included in bundles</h3>
+            {(c0.inBundles || []).length ? <h3 className="h3" style={S(`margin-top: 8px`)}>Included in bundles</h3> : null}
             <div className="stack" style={S(`gap: 8px`)}>{(c0.inBundles || []).map((b, _i) => <React.Fragment key={_i}><button type="button" className="li card" onClick={b.open} style={S(`padding: 12px 14px; border-radius: 12px; width: 100%`)}><span style={S(`font-size: 14px`)}>{b.title}</span><span style={S(`font-size: 14px; font-weight: 500`)}>{b.priceLabel}</span></button></React.Fragment>)}</div>
           </div>
         </div>

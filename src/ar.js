@@ -393,8 +393,26 @@ const seg = (x) => { let m;
   if ((m = x.match(/^(\d+) videos?$/))) return m[1] + ' فيديو';
   return D[x] ?? x; };
 
+// added with the site-check fixes
+Object.assign(D, {
+  "We couldn't find that page.": 'لم نجد هذه الصفحة.',
+  'The link may be old or mistyped. Every course and teacher is on the Courses page.': 'قد يكون الرابط قديمًا أو فيه خطأ. كل الدورات والمدرّسين في صفحة الدورات.',
+  'Something went wrong on this page.': 'حدث خطأ في هذه الصفحة.',
+  'Reload to try again, or go back to the home page.': 'أعد تحميل الصفحة للمحاولة مجددًا، أو ارجع إلى الرئيسية.',
+  'Reload': 'إعادة التحميل',
+  'Log in to see your courses.': 'سجّل الدخول لترى دوراتك.',
+  'Your courses and progress are saved to your account.': 'دوراتك وتقدّمك محفوظة في حسابك.',
+  'Your phone number': 'رقم هاتفك',
+  'Add a phone number so the academy can confirm.': 'أضف رقم هاتف لتتمكن الأكاديمية من التأكيد.',
+  'A teacher at a whiteboard': 'مدرّس عند السبورة',
+  'Homework marked by your teacher': 'واجبات يصححها مدرّسك',
+});
+const lessonsAr = (n) => (n === 1 ? 'درس فيديو واحد' : n === 2 ? 'درسان مصوّران' : n <= 10 ? n + ' دروس مصوّرة' : n + ' درسًا مصوّرًا');
+const timeAr = (x, u) => (u === 'min' ? x + ' دقيقة' : x + ' ساعة');
 export const AR = D;
 export const AR_RULES = [
+  [/^(\d+) video lessons?$/, (m, n) => lessonsAr(Number(n))],
+  [/^(\d+) lessons? · ([\d.]+) (h|min)$/, (m, n, x, u) => lessonsAr(Number(n)) + ' · ' + timeAr(x, u)],
   [/^Questions in this lesson \((\d+)\)$/, 'أسئلة هذا الدرس ($1)'],
   [/^Question (added|saved) at (\d\d:\d\d)\.$/, (m, k, t) => (k === 'added' ? 'أُضيف السؤال عند ' : 'حُفظ السؤال عند ') + t + '.'],
   [/^(\d+) questions · (\d+) handed in(?: · (\d+) to mark)?$/, (m, a, b, c) => a + ' أسئلة · سلّم ' + b + (c ? ' · ' + c + ' للتصحيح' : '')],
